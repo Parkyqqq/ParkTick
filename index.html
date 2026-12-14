@@ -144,6 +144,10 @@ h2{font-size:17px;margin-bottom:12px}
 .dot{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:18px;line-height:1}
 .dot.food{background:var(--food-s);color:var(--food)}.dot.water{background:var(--water-s);color:var(--water)}
 .what{font-weight:500}.what em{font-style:normal;font-weight:400;color:var(--sub);margin-inline-start:6px;font-size:14px}
+.rw{display:grid;grid-template-columns:auto auto minmax(0,1fr);column-gap:12px;align-items:baseline}
+.rw .rest{min-width:0}
+.rw .rest em{font-style:normal;color:var(--sub);font-size:14px;display:block}
+.rw .rest .note{line-height:1.5}
 .note{font-size:14px;color:var(--sub);overflow-wrap:anywhere}
 .act{display:flex;gap:4px}
 .act button{background:transparent;padding:0;width:44px;font-size:18px;opacity:.75}
@@ -421,7 +425,10 @@ h2{font-size:17px;margin-bottom:12px}
         <div class="fld"><label for="ghPath">檔案名稱</label><input id="ghPath" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="data.json"></div>
         <div class="fld"><label for="ghBranch">分支</label><input id="ghBranch" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="main"></div>
       </div>
-      <div class="fld"><label for="ghToken">存取權杖（token）</label><input id="ghToken" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></div>
+      <div class="fld"><label for="ghToken">存取權杖（token）</label>
+        <div class="amtRow"><input id="ghToken" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…"><button type="button" class="ghost" id="ghShow" style="padding:0 14px;flex:none">顯示</button></div>
+        <span class="tip" id="ghTokInfo" style="margin:0"></span>
+      </div>
       <p class="tip">token 只會存在這台裝置的瀏覽器裡，不會放進網頁檔案。</p>
       <div class="btns" style="justify-content:flex-start;flex-wrap:wrap">
         <button type="button" class="go" id="ghConnect">連線並同步</button>
@@ -758,9 +765,10 @@ function render(){
     const t=new Date(x.ts);
     const f=x.type==='food', pp=x.type==='poop';
     return `<li><div class="dot ${f?'food':'water'}">${pp?'💩':f?mIcon(mealOf(x)):'💧'}</div>
-      <div><div class="what">${pad(t.getHours())}:${pad(t.getMinutes())}　${pp?esc([x.pslot,x.state,x.color].filter(Boolean).join('・')||'Poop'):esc(fmt(+x.amount||0))+' '+esc(unitOf(x))}${f?`<em>${esc([x.slot,kindOf(x),[x.brand,x.product].filter(Boolean).join(' ')].filter(Boolean).join('・'))}</em>`:''}</div>
+      <div class="rw"><span class="what">${pad(t.getHours())}:${pad(t.getMinutes())}</span><span class="what">${pp?esc([x.pslot,x.state,x.color].filter(Boolean).join('・')||'Poop'):esc(fmt(+x.amount||0))+' '+esc(unitOf(x))}</span>
+      <div class="rest">${f?`<em>${esc([x.slot,kindOf(x),[x.brand,x.product].filter(Boolean).join(' ')].filter(Boolean).join('・'))}</em>`:''}
       ${(x.supps&&x.supps.length)||(x.meds&&x.meds.length)?`<div class="note">${esc([...(x.supps||[]).map(i=>'💪 '+i.name+' '+fmt(i.qty)+' 顆'),...(x.meds||[]).map(i=>'💊 '+i.name+' '+fmt(i.qty)+' 顆')].join('、'))}</div>`:''}
-      ${x.note?`<div class="note">${esc(x.note)}</div>`:''}</div>
+      ${x.note?`<div class="note">${esc(x.note)}</div>`:''}</div></div>
       <div class="act"><button data-edit="${esc(x.id)}" aria-label="編輯" title="編輯">✏️</button><button data-del="${esc(x.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`};
   const empty=t=>`<li class="empty" style="display:block">${mode==='wait'?'載入中…':t}</li>`;
   const eats=items.filter(x=>x.type!=='poop');
@@ -1097,15 +1105,21 @@ function ghStatus(state){
   $('ghBannerTxt').textContent=gh?'同步出了問題：'+ghErr:'資料目前只存在這台裝置。';
   $('ghBannerBtn').textContent=gh?'查看設定':'設定 GitHub 同步';
 }
+const cleanTok=v=>String(v||'').replace(/[\s\u200B-\u200D\uFEFF"'“”‘’]/g,'');
+function tokInfo(){const t=cleanTok($('ghToken').value);$('ghTokInfo').textContent=t?'已貼上 '+t.length+' 個字元'+(t.startsWith('github_pat_')?'（fine-grained token 通常約 93 個字元）':''):'';}
+$('ghToken').addEventListener('input',tokInfo);
+$('ghShow').onclick=()=>{const i=$('ghToken');const show=i.type==='password';i.type=show?'text':'password';$('ghShow').textContent=show?'隱藏':'顯示'};
 function fillGhForm(){
   $('ghOwner').value=gh?gh.owner:'';$('ghRepo').value=gh?gh.repo:'';$('ghPath').value=gh?gh.path:'data.json';$('ghBranch').value=gh?gh.branch:'main';
-  $('ghToken').value='';$('ghToken').placeholder=gh?'已儲存（要更換才需要重新貼上）':'github_pat_…';
+  $('ghToken').value='';$('ghTokInfo').textContent='';$('ghToken').type='password';$('ghShow').textContent='顯示';$('ghToken').placeholder=gh?'已儲存（要更換才需要重新貼上）':'github_pat_…';
   ghStatus();
 }
 $('openSettings').addEventListener('click',fillGhForm);
 $('ghBannerBtn').onclick=()=>{$('openSettings').click()};
 $('ghConnect').onclick=async()=>{
-  const cfg={owner:$('ghOwner').value.trim(),repo:$('ghRepo').value.trim(),path:($('ghPath').value.trim()||'data.json').replace(/^\/+/,''),branch:$('ghBranch').value.trim()||'main',token:$('ghToken').value.trim()||(gh&&gh.token)||''};
+  const rawTok=cleanTok($('ghToken').value);
+  if(rawTok&&!/^(github_pat_|ghp_)[A-Za-z0-9_]+$/.test(rawTok)){const el=$('ghStatus');el.textContent='⚠️ token 看起來不完整：開頭應該是 github_pat_，而且只會有英文、數字和底線。請重新完整複製一次。';el.className='ghStatus err';return}
+  const cfg={owner:$('ghOwner').value.trim().replace(/^@/,''),repo:$('ghRepo').value.trim().replace(/^.*github\.com\/[^/]+\//,'').replace(/\.git$/,''),path:($('ghPath').value.trim()||'data.json').replace(/^\/+/,''),branch:$('ghBranch').value.trim()||'main',token:rawTok||(gh&&gh.token)||''};
   if(!cfg.owner||!cfg.repo||!cfg.token){ghErr='';$('ghStatus').textContent='請填好帳號、儲存庫名稱和 token。';$('ghStatus').className='ghStatus err';return}
   const prev=gh;gh=cfg;ghErr='';ghStatus('saving');
   try{
