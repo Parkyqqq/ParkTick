@@ -248,7 +248,7 @@ h2{font-size:17px;margin-bottom:12px}
 .xadd{background:transparent;color:var(--sub);font-size:14px;justify-self:start;padding:0 4px;min-height:36px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .amtRow{display:flex;gap:8px;align-items:center}
-.amtRow input{flex:1}
+.amtRow input{flex:1;min-width:5.5em}
 .amtRow .seg{flex-wrap:nowrap;flex:none}
 .amtRow .seg button{padding:0 12px}
 .unitW{color:var(--sub);padding:0 6px}
@@ -397,7 +397,26 @@ h2{font-size:17px;margin-bottom:12px}
         </div>
       </div>
     </div>
-    <div class="fld"><label for="sExp">有效期限</label><input id="sExp" type="date"></div>
+    <div class="fld"><span class="l">期限</span>
+      <div class="seg" id="sExpMode">
+        <button type="button" data-v="date">有效日期</button>
+        <button type="button" data-v="calc">製造日期</button>
+      </div>
+    </div>
+    <div class="fld" id="sExpDirect"><input id="sExp" type="date" aria-label="有效日期"></div>
+    <div id="sExpCalc" hidden>
+        <div class="fld"><label for="sMfg">製造日期</label><input id="sMfg" type="date"></div>
+        <div class="fld"><label for="sLife">保存期限</label>
+          <div class="amtRow"><input id="sLife" type="number" inputmode="numeric" min="1" step="1" placeholder="18">
+            <div class="seg" id="sLifeSeg">
+              <button type="button" data-v="y">年</button>
+              <button type="button" data-v="m">月</button>
+              <button type="button" data-v="d">天</button>
+            </div>
+          </div>
+        </div>
+      <p class="tip calcOut" id="sCalcOut" style="margin:0 0 14px">填好製造日期和保存期限，會自動算出有效日期</p>
+    </div>
     <div class="fld"><label for="sNote">備註</label><input id="sNote" type="text" maxlength="80" placeholder="例：放在櫃子上層"></div>
     <div class="btns"><button type="button" class="ghost" id="cancelStock">取消</button><button type="submit" class="go">儲存</button></div>
   </form>
@@ -440,6 +459,7 @@ h2{font-size:17px;margin-bottom:12px}
         <button type="button" class="ghost" id="exportBtn">匯出資料</button>
         <label class="ghost fileBtn">匯入資料<input type="file" id="importFile" accept=".json,application/json" hidden></label>
       </div>
+      <p class="tip" style="margin-top:16px">網頁版本：2026-12-14 17:30</p>
     </div>
   </form>
 </div>
@@ -1014,8 +1034,30 @@ function sLists(){
   $('sBrandList').innerHTML=u(c.map(x=>x.brand)).map(v=>`<option value="${esc(v)}">`).join('');
   $('sProductList').innerHTML=u(c.filter(x=>!b||x.brand===b).map(x=>x.product)).map(v=>`<option value="${esc(v)}">`).join('');
 }
+let sExpMode='date';
+function calcExp(){
+  const m=$('sMfg').value,n=parseInt($('sLife').value,10),u=sLifeUnit;
+  if(!/^\d{4}-\d\d-\d\d$/.test(m)||!(n>0))return '';
+  const d=parseKey(m);
+  if(u==='d')d.setDate(d.getDate()+n);
+  else{const day0=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+(u==='y'?12*n:n));const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();d.setDate(Math.min(day0,last))}
+  return dkey(d);
+}
+function paintCalc(){
+  const e=calcExp();
+  if(e){const D=parseKey(e);$('sCalcOut').textContent='→ 有效日期：'+D.getFullYear()+'/'+(D.getMonth()+1)+'/'+D.getDate();$('sCalcOut').style.color='var(--ink)'}
+  else{$('sCalcOut').textContent='填好製造日期和保存期限，會自動算出有效日期';$('sCalcOut').style.color=''}
+}
+function setExpMode(v){sExpMode=v;setSeg('sExpMode',v);$('sExpDirect').hidden=v!=='date';$('sExpCalc').hidden=v!=='calc';if(v==='calc')paintCalc()}
+$('sExpMode').onclick=e=>{const v=e.target.dataset.v;if(v)setExpMode(v)};
+let sLifeUnit='m';
+for(const id of['sMfg','sLife'])$(id).addEventListener('input',paintCalc);
+$('sMfg').addEventListener('change',paintCalc);
+$('sLifeSeg').onclick=e=>{const v=e.target.dataset.v;if(v){sLifeUnit=v;setSeg('sLifeSeg',v);paintCalc()}};
 function openStock(x){
   sEditing=x||null;sMeal=x?x.meal:'正餐';sUnit=x?x.unit||'包':'包';
+  $('sMfg').value=x&&x.mfg||'';$('sLife').value=x&&x.life||'';sLifeUnit=x&&x.lifeUnit||'m';setSeg('sLifeSeg',sLifeUnit);
+  setExpMode(x&&x.mfg&&x.life?'calc':'date');
   $('sBrand').value=x?x.brand:'';$('sProduct').value=x?x.product:'';$('sQty').value=x?x.qty:1;$('sExp').value=x?x.exp||'':'';$('sNote').value=x?x.note||'':'';
   setSeg('sMealSeg',sMeal);setSeg('sUnitSeg',sUnit);sLists();
   $('stOv').classList.add('on');setTimeout(()=>$('sBrand').focus(),50);
@@ -1035,7 +1077,7 @@ $('cancelStock').onclick=()=>close('stOv');
 $('stForm').addEventListener('submit',ev=>{
   ev.preventDefault();
   const q=parseInt($('sQty').value,10);
-  const x={id:sEditing?sEditing.id:uid(),meal:sMeal,brand:$('sBrand').value.trim(),product:$('sProduct').value.trim(),qty:isNaN(q)?0:q,unit:sUnit,exp:$('sExp').value,note:$('sNote').value.trim()};
+  const x={id:sEditing?sEditing.id:uid(),meal:sMeal,brand:$('sBrand').value.trim(),product:$('sProduct').value.trim(),qty:isNaN(q)?0:q,unit:sUnit,exp:sExpMode==='calc'?calcExp():$('sExp').value,...(sExpMode==='calc'&&calcExp()?{mfg:$('sMfg').value,life:parseInt($('sLife').value,10),lifeUnit:sLifeUnit}:{}),note:$('sNote').value.trim()};
   if(!x.brand&&!x.product){$('sBrand').focus();return}
   const i=stock.findIndex(y=>y.id===x.id);if(i>=0)stock[i]=x;else stock.push(x);
   close('stOv');putStock();flash(sEditing?'已更新':'已加入庫存');sEditing=null;
