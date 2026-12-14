@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ParkTick</title>
+<meta name="claude:search" content="一個記錄狗狗每天吃飯與喝水的小工具。可以一鍵新增餵食或喝水紀錄、填寫份量與時間，查看每天的總量、目標進度與時間軸，也能記錄每天的精神、天氣和便便，並切換成每週、每月的總覽；另有開封中與食物庫存清單，可記錄數量與有效期限。類似寵物日記或飲食追蹤 app，名為 ParkTick，深灰底配白色的簡約設計，資料可以和家人共用。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2d2d2d;--ink:#f5f5f5;--sub:#a6a6a6;--sun:#3a3a3a;--card:#363636;--line:#464646;--food:#fff;--water:#fff;--food-s:#444;--water-s:#444}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-weight:600;line-height:1.1;margin:0;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:0}
+:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding:28px 0 20px;border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:6px;margin-top:18px}
+.tabs button{background:transparent;border:1px solid var(--line);color:var(--sub);padding:0 18px;font-size:15px}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding:10px 12px;border:1px solid rgba(222,160,85,.45);background:rgba(222,160,85,.1);border-radius:12px;font-size:14px}
+.banner button{background:#fff;color:#2d2d2d;padding:0 14px;font-size:14px;font-weight:600}
+.titleRow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top h1{font-size:clamp(28px,5vw,36px)}
+.datebar{display:flex;align-items:center;gap:6px;margin-top:12px;flex-wrap:wrap}
+.datebar button{background:transparent;border:1px solid var(--line);width:44px;font-size:18px;color:var(--sub)}
+.datebar button:hover{background:var(--sun)}
+.datebar strong{font-size:17px;font-weight:600;min-width:9em;text-align:center}
+.datebar .today{width:auto!important;padding:0 14px;font-size:14px!important}
+.gear{background:transparent;border:1px solid var(--line);color:var(--sub);padding:0 14px;font-size:14px;flex:none}
+.gear:hover{background:var(--sun)}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="titleRow">
+      <h1>ParkTick</h1>
+      <button id="openSettings" class="gear">狗狗設定</button>
+    </div>
+    <div class="banner" id="ghBanner" hidden><span id="ghBannerTxt">資料目前只存在這台裝置。</span><button type="button" id="ghBannerBtn">設定 GitHub 同步</button></div>
+    <div class="seg tabs" id="tabs" role="tablist">
+      <button type="button" data-v="day">Day</button>
+      <button type="button" data-v="week">Week</button>
+      <button type="button" data-v="month">Month</button>
+    </div>
+    <div class="datebar">
+      <button id="prev" aria-label="前一天">‹</button>
+      <strong id="dateLabel"></strong>
+      <button id="next" aria-label="後一天">›</button>
+      <button id="goToday" class="today">回到今天</button>
+      <span class="sync" id="sync" hidden></span>
+    </div>
+  <section class="dayRow" id="dayRow">
+    <div class="stat" aria-label="精神">
+      <div class="moodHead"><span class="lab">精神</span><span class="bigtxt" id="moodTxt">—</span></div>
+      <div class="moods" id="moods"></div>
+    </div>
+    <div class="stat" aria-label="天氣">
+      <div class="moodHead"><span class="lab">天氣</span><span class="bigtxt" id="wxTxt">—</span></div>
+      <div class="moods" id="wxs"></div>
+    </div>
+  </section>
+  </div>
+</header>
+
+<style>
+.add{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0;padding:10px max(16px,calc((100% - 968px)/2)) calc(12px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+body{padding-bottom:96px}
+#daySum{margin-top:24px}
+.big{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:8px 6px;min-height:56px;border-radius:14px;background:#fff;color:#2d2d2d;transition:transform .1s,opacity .15s}
+.big:hover{opacity:.9}.big:active{transform:scale(.97)}
+.big .num{font-size:17px;font-weight:600}
+.big span:last-child{font-size:11.5px;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.stat .lab{color:var(--sub);font-size:14px}
+.stat .num{font-size:clamp(34px,7vw,48px);margin:6px 0 2px}
+.stat .num small{font-size:18px;color:var(--sub);margin-inline-start:4px}
+.bar{height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;border-radius:4px;transition:width .4s}
+.stat .meta{font-size:14px;color:var(--sub);margin-top:6px;min-height:1.55em}
+@media(max-width:520px){.add{gap:8px}.sum{gap:8px}.stat{padding:12px}.stat .meta{font-size:12px}}
+</style>
+<main class="wrap">
+  <section class="add" id="addRow" aria-label="新增紀錄">
+    <button class="big f" id="addFood"><span class="num">＋ Food</span><span id="foodHint">記一筆餵食</span></button>
+    <button class="big w" id="addWater"><span class="num">＋ Water</span><span id="waterHint">記一筆喝水</span></button>
+    <button class="big p" id="addPoop"><span class="num">＋ Poop</span><span id="poopHint">記一筆</span></button>
+  </section>
+
+  <section class="sum" id="daySum" aria-label="今日總計">
+    <div class="stat">
+      <div class="lab">Food</div>
+      <div class="num"><span id="foodTotal">0</span><small>g</small></div>
+      <div class="bar"><i id="foodBar" style="background:var(--food);width:0"></i></div>
+      <div class="meta" id="foodMeta"></div>
+    </div>
+    <div class="stat">
+      <div class="lab">Water</div>
+      <div class="num"><span id="waterTotal">0</span><small>ml</small></div>
+      <div class="bar"><i id="waterBar" style="background:var(--water);width:0"></i></div>
+      <div class="meta" id="waterMeta"></div>
+    </div>
+    <div class="stat">
+      <div class="lab">Poop</div>
+      <div class="num"><span id="poopTotal">0</span><small>次</small></div>
+      <div class="bar"><i style="width:0"></i></div>
+      <div class="meta" id="poopMeta"></div>
+    </div>
+  </section>
+
+<style>
+.moods{display:flex;gap:6px;margin-top:10px}
+.moods button{flex:1;background:var(--bg);border:1.5px solid var(--line);font-size:22px;padding:4px 0;min-height:48px;transition:background .15s,border-color .15s}
+.moods .ic{display:inline-block;filter:grayscale(1);opacity:.45;transition:filter .15s,opacity .15s}
+.moods button[aria-pressed=true] .ic{filter:none;opacity:1}
+#moods [data-mood="懶洋洋"][aria-pressed=true]{background:rgba(200,120,130,.12);border-color:rgba(200,120,130,.5)}
+#moods [data-mood="正常"][aria-pressed=true]{background:rgba(111,170,125,.12);border-color:rgba(111,170,125,.5)}
+#moods [data-mood="過動"][aria-pressed=true]{background:rgba(222,160,85,.12);border-color:rgba(222,160,85,.5)}
+#wxs button[aria-pressed=true]{background:rgba(156,196,228,.1);border-color:rgba(156,196,228,.45)}
+
+.dayRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+@media(max-width:520px){.dayRow{gap:8px}.moods button{font-size:20px}}
+.moodHead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.moodHead .lab{color:var(--sub);font-size:14px}
+.bigtxt{font-size:17px;font-weight:600}
+</style>
+
+<style>
+.cols{margin:30px 0 30px}
+.sub{font-size:14px;font-weight:500;color:var(--sub);margin:18px 0 6px}
+h2+.sub{margin-top:0}
+h2{font-size:17px;margin-bottom:12px}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.dot{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:18px;line-height:1}
+.dot.food{background:var(--food-s);color:var(--food)}.dot.water{background:var(--water-s);color:var(--water)}
+.what{font-weight:500}.what em{font-style:normal;font-weight:400;color:var(--sub);margin-inline-start:6px;font-size:14px}
+.note{font-size:14px;color:var(--sub);overflow-wrap:anywhere}
+.act{display:flex;gap:4px}
+.act button{background:transparent;padding:0;width:44px;font-size:18px;opacity:.75}
+.act button:hover{opacity:1}
+.act button:hover{background:var(--line)}
+.empty{color:var(--sub);padding:22px 0;text-align:center;border-bottom:1px solid var(--line)}
+.tip{font-size:13px;color:var(--sub);margin-top:14px}
+</style>
+<style>
+.opens{margin:0 0 48px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;cursor:pointer;list-style:none;min-height:44px}
+.hd::-webkit-details-marker{display:none}
+.hd h2{margin:0;display:flex;align-items:center;gap:8px}
+.chev{display:inline-block;color:var(--sub);font-size:14px;transition:transform .2s}
+.opens:not([open]) .chev{transform:rotate(-90deg)}
+.cnt{color:var(--sub);font-weight:400;font-size:14px}
+.list li.done .dot{filter:grayscale(1);opacity:.45}
+.list li.done .what,.list li.done .note{opacity:.35}
+.hd button{background:transparent;border:1px solid var(--line);padding:0 14px;font-size:14px;color:var(--ink)}
+.hd button:hover{background:var(--sun)}
+</style>
+<style>
+.prow{cursor:pointer}
+.list li.prow{grid-template-columns:4.6em auto repeat(3,minmax(0,1fr));gap:10px}
+.prow .dt{font-weight:500;line-height:1.3}
+.prow .dt small{display:block;color:var(--sub);font-weight:400;font-size:12px}
+.prow .em{font-size:16px;white-space:nowrap;min-width:2.6em}
+.prow .v{font-variant-numeric:tabular-nums;font-size:15px}
+.prow .v small{color:var(--sub);font-size:12px;margin-inline-start:2px}
+.prow .v.zero{color:var(--sub)}
+.prow:hover{background:var(--sun)}
+.phead{display:grid;grid-template-columns:4.6em auto repeat(3,minmax(0,1fr));gap:10px;font-size:12px;color:var(--sub);padding:0 0 6px}
+.phead span:nth-child(2){min-width:2.6em}
+@media(max-width:520px){.list li.prow,.phead{gap:6px}.prow .v{font-size:14px}}
+</style>
+  <section id="period" hidden>
+    <div class="sum">
+      <div class="stat"><div class="lab">Food 平均</div><div class="num"><span id="pFood">0</span><small>g/天</small></div><div class="meta" id="pFoodMeta"></div></div>
+      <div class="stat"><div class="lab">Water 平均</div><div class="num"><span id="pWater">0</span><small>ml/天</small></div><div class="meta" id="pWaterMeta"></div></div>
+      <div class="stat"><div class="lab">Poop</div><div class="num"><span id="pPoop">0</span><small>次</small></div><div class="meta" id="pPoopMeta"></div></div>
+    </div>
+    <div class="cols">
+      <h2 id="pTitle">每日紀錄</h2>
+      <div class="phead"><span>日期</span><span>精神 天氣</span><span>Food</span><span>Water</span><span>Poop</span></div>
+      <ul class="list" id="pList"></ul>
+      <p class="tip">點任一天可以看那天的詳細紀錄。</p>
+    </div>
+  </section>
+
+  <div class="cols" id="dayList">
+    <section>
+      <h2 id="listTitle">Today</h2>
+      <h3 class="sub">Food・Water</h3>
+      <ul class="list" id="list"></ul>
+      <h3 class="sub">Poop</h3>
+      <ul class="list" id="poopList"></ul>
+    </section>
+  </div>
+
+  <details class="opens" id="opensBox" open>
+    <summary class="hd"><h2><span class="chev" aria-hidden="true">▾</span>開封中 <span class="cnt" id="openCnt"></span></h2><button type="button" id="addOpen">＋ 新增</button></summary>
+    <ul class="list" id="openList"></ul>
+  </details>
+
+<style>
+.stock .q{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:500}
+.warn{color:#e8b25c}.bad{color:#e88a7a}
+.act .txt{width:auto;padding:0 10px;font-size:13px;border:1px solid var(--line);border-radius:10px;opacity:1;color:var(--ink)}
+</style>
+  <details class="opens stock" id="stockBox" open>
+    <summary class="hd"><h2><span class="chev" aria-hidden="true">▾</span>庫存 <span class="cnt" id="stockCnt"></span></h2><button type="button" id="addStock">＋ 新增</button></summary>
+    <ul class="list" id="stockList"></ul>
+  </details>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;justify-content:center;z-index:9;padding:12px}
+.ov.on{display:flex}
+@media(min-width:600px){.ov{align-items:center}}
+.sheet{background:var(--card);border-radius:22px;padding:20px;width:100%;max-width:460px;max-height:92vh;overflow:auto}
+.sheet h2{margin-bottom:16px}
+.fld{display:grid;gap:6px;margin-bottom:14px}
+.fld label,.fld .l{font-size:14px;color:var(--sub);font-weight:500}
+.fld input,.fld select,.fld textarea{font-size:16px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);min-height:44px;width:100%}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{background:var(--bg);border:1.5px solid var(--line);padding:0 14px;font-size:15px}
+.seg button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.fav{display:inline-flex;align-items:stretch;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg .fav button{border:0;border-radius:0;background:var(--bg)}
+.seg .fav .x{padding:0 10px;color:var(--sub);border-inline-start:1px solid var(--line)}
+.seg .addFav{border-style:dashed;color:var(--sub)}
+.xbox{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;display:grid;gap:8px}
+.xl{font-size:13px;color:var(--sub)}
+.xrow{display:grid;grid-template-columns:minmax(0,1fr) 5em auto 44px;gap:6px;align-items:center}
+.xrow input{font-size:16px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);min-height:44px;width:100%}
+.xrow span{color:var(--sub);font-size:14px}
+.xrow button{background:transparent;color:var(--sub)}
+.xadd{background:transparent;color:var(--sub);font-size:14px;justify-self:start;padding:0 4px;min-height:36px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.amtRow{display:flex;gap:8px;align-items:center}
+.amtRow input{flex:1}
+.amtRow .seg{flex-wrap:nowrap;flex:none}
+.amtRow .seg button{padding:0 12px}
+.unitW{color:var(--sub);padding:0 6px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btns{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
+.btns button{padding:0 20px;font-weight:700}
+.ghost{background:var(--line)}
+.go{background:var(--ink);color:var(--bg)}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 8px 6px 16px;display:none;align-items:center;gap:10px;z-index:10;max-width:calc(100% - 24px)}
+.toast.on{display:flex}
+.toast button{background:transparent;color:var(--bg);padding:0 14px;font-weight:600;text-decoration:underline}
+</style>
+<div class="ov" id="entryOv" role="dialog" aria-modal="true" aria-labelledby="entryTitle">
+  <form class="sheet" id="entryForm">
+    <h2 id="entryTitle" class="sr">記一筆</h2>
+    <div class="fld foodOnly"><span class="l">類型</span>
+      <div class="seg" id="mealSeg">
+        <button type="button" data-v="正餐">正餐</button>
+        <button type="button" data-v="零食">零食</button>
+      </div>
+    </div>
+    <div class="fld" id="slotFld"><span class="l">餐別</span>
+      <div class="seg" id="slotSeg">
+        <button type="button" data-v="早餐">早餐</button>
+        <button type="button" data-v="晚餐">晚餐</button>
+      </div>
+    </div>
+    <div class="fld" id="kindFld"><span class="l">種類</span>
+      <div class="seg" id="kindSeg">
+        <button type="button" data-v="飼料">飼料</button>
+        <button type="button" data-v="鮮食">鮮食</button>
+        <button type="button" data-v="罐頭">罐頭</button>
+        <button type="button" data-v="副食">副食</button>
+      </div>
+    </div>
+    <div class="fld foodOnly"><span class="l">常用</span>
+      <div class="seg" id="favs"></div>
+    </div>
+    <datalist id="brandList"></datalist><datalist id="productList"></datalist>
+    <div class="row2 foodOnly">
+      <div class="fld"><label for="brand">品牌</label><input id="brand" type="text" maxlength="40" placeholder="例：皇家" list="brandList" autocomplete="off"></div>
+      <div class="fld"><label for="product">品名</label><input id="product" type="text" maxlength="60" placeholder="例：小型成犬" list="productList" autocomplete="off"></div>
+    </div>
+    <div class="fld poopOnly"><span class="l">時段</span>
+      <div class="seg" id="pSlotSeg">
+        <button type="button" data-v="起床">起床</button>
+        <button type="button" data-v="下午">下午</button>
+        <button type="button" data-v="睡前">睡前</button>
+      </div>
+    </div>
+    <div class="fld poopOnly"><span class="l">狀態</span>
+      <div class="seg" id="poopSeg">
+        <button type="button" data-v="正常">正常</button>
+        <button type="button" data-v="偏軟">偏軟</button>
+        <button type="button" data-v="拉肚子">拉肚子</button>
+        <button type="button" data-v="偏硬">偏硬</button>
+      </div>
+    </div>
+    <div class="fld poopOnly"><span class="l">顏色</span>
+      <div class="seg" id="pColorSeg">
+        <button type="button" data-v="咖啡色">咖啡色</button>
+        <button type="button" data-v="偏黃">偏黃</button>
+        <button type="button" data-v="偏黑">偏黑</button>
+        <button type="button" data-v="帶血">帶血</button>
+        <button type="button" data-v="有黏液">有黏液</button>
+      </div>
+    </div>
+    <div class="fld" id="amtFld"><label for="amt">份量</label>
+      <div class="amtRow"><input id="amt" type="number" inputmode="decimal" min="0" step="any">
+        <div class="seg" id="unitSeg">
+          <button type="button" data-v="根">根</button>
+          <button type="button" data-v="片">片</button>
+        </div>
+        <span class="unitW" id="unitW">ml</span>
+      </div>
+      <div class="seg" id="presets"></div>
+    </div>
+    <div class="fld" id="extraFld"><span class="l">搭配</span>
+      <div class="seg" id="extraSeg">
+        <button type="button" data-x="supp">💪 保健品</button>
+        <button type="button" data-x="med">💊 藥品</button>
+      </div>
+      <div class="xbox" id="suppBox" hidden><div class="xl">保健品</div><div id="suppRows"></div><button type="button" class="xadd" data-xadd="supp">＋ 再加一項</button></div>
+      <div class="xbox" id="medBox" hidden><div class="xl">藥品</div><div id="medRows"></div><button type="button" class="xadd" data-xadd="med">＋ 再加一項</button></div>
+      <datalist id="suppList"></datalist><datalist id="medList"></datalist>
+    </div>
+    <div class="row2">
+      <div class="fld"><label for="eDate">日期</label><input id="eDate" type="date" required></div>
+      <div class="fld"><label for="eTime">時間</label><input id="eTime" type="time" required></div>
+    </div>
+    <div class="fld"><label for="note">備註</label><input id="note" type="text" maxlength="120" placeholder="例：吃得很慢、剩一點"></div>
+    <div class="btns"><button type="button" class="ghost" id="cancelEntry">取消</button><button type="submit" class="go">儲存</button></div>
+  </form>
+</div>
+
+<div class="ov" id="openOv" role="dialog" aria-modal="true" aria-labelledby="openTitle">
+  <form class="sheet" id="openForm">
+    <h2 id="openTitle">開封紀錄</h2>
+    <div class="fld"><span class="l">類型</span>
+      <div class="seg" id="oMealSeg">
+        <button type="button" data-v="正餐">正餐</button>
+        <button type="button" data-v="零食">零食</button>
+        <button type="button" data-v="保健品">保健品</button>
+        <button type="button" data-v="藥品">藥品</button>
+      </div>
+    </div>
+    <datalist id="oBrandList"></datalist><datalist id="oProductList"></datalist>
+    <div class="row2">
+      <div class="fld"><label for="oBrand">品牌</label><input id="oBrand" type="text" maxlength="40" list="oBrandList" autocomplete="off"></div>
+      <div class="fld"><label for="oProduct">品名</label><input id="oProduct" type="text" maxlength="60" list="oProductList" autocomplete="off"></div>
+    </div>
+    <div class="fld"><span class="l">保存方式</span>
+      <div class="seg" id="oStoreSeg">
+        <button type="button" data-v="常溫">常溫</button>
+        <button type="button" data-v="冷藏">冷藏</button>
+        <button type="button" data-v="冷凍">冷凍</button>
+      </div>
+    </div>
+    <div class="fld"><label for="oDate">開封日期</label><input id="oDate" type="date" required></div>
+    <div class="btns"><button type="button" class="ghost" id="cancelOpen">取消</button><button type="submit" class="go">儲存</button></div>
+  </form>
+</div>
+
+<div class="ov" id="stOv" role="dialog" aria-modal="true" aria-labelledby="stTitle">
+  <form class="sheet" id="stForm">
+    <h2 id="stTitle">庫存</h2>
+    <div class="fld"><span class="l">類型</span>
+      <div class="seg" id="sMealSeg">
+        <button type="button" data-v="正餐">正餐</button>
+        <button type="button" data-v="零食">零食</button>
+        <button type="button" data-v="保健品">保健品</button>
+        <button type="button" data-v="藥品">藥品</button>
+      </div>
+    </div>
+    <datalist id="sBrandList"></datalist><datalist id="sProductList"></datalist>
+    <div class="row2">
+      <div class="fld"><label for="sBrand">品牌</label><input id="sBrand" type="text" maxlength="40" list="sBrandList" autocomplete="off"></div>
+      <div class="fld"><label for="sProduct">品名</label><input id="sProduct" type="text" maxlength="60" list="sProductList" autocomplete="off"></div>
+    </div>
+    <div class="fld"><label for="sQty">數量</label>
+      <div class="amtRow"><input id="sQty" type="number" inputmode="numeric" min="0" step="1" required>
+        <div class="seg" id="sUnitSeg">
+          <button type="button" data-v="包">包</button>
+          <button type="button" data-v="罐">罐</button>
+          <button type="button" data-v="盒">盒</button>
+        </div>
+      </div>
+    </div>
+    <div class="fld"><label for="sExp">有效期限</label><input id="sExp" type="date"></div>
+    <div class="fld"><label for="sNote">備註</label><input id="sNote" type="text" maxlength="80" placeholder="例：放在櫃子上層"></div>
+    <div class="btns"><button type="button" class="ghost" id="cancelStock">取消</button><button type="submit" class="go">儲存</button></div>
+  </form>
+</div>
+
+<div class="ov" id="setOv" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <form class="sheet" id="setForm">
+    <h2 id="setTitle">狗狗設定</h2>
+    <div class="fld"><label for="sName">狗狗的名字</label><input id="sName" type="text" maxlength="30" placeholder="例：豆豆"></div>
+    <div class="row2">
+      <div class="fld"><label for="sFood">每日飯量目標（g）</label><input id="sFood" type="number" min="0" step="any" inputmode="decimal"></div>
+      <div class="fld"><label for="sWater">每日喝水目標（ml）</label><input id="sWater" type="number" min="0" step="any" inputmode="decimal"></div>
+    </div>
+    <p class="tip">目標份量可以參考飼料包裝或獸醫建議；留空就只顯示總量。</p>
+    <div class="btns"><button type="button" class="ghost" id="cancelSet">取消</button><button type="submit" class="go">儲存</button></div>
+
+    <div class="ghSec">
+      <h3>GitHub 同步</h3>
+      <p class="ghStatus" id="ghStatus">尚未設定</p>
+      <div class="row2">
+        <div class="fld"><label for="ghOwner">GitHub 帳號</label><input id="ghOwner" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例：myname"></div>
+        <div class="fld"><label for="ghRepo">資料儲存庫名稱</label><input id="ghRepo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例：parktick-data"></div>
+      </div>
+      <div class="row2">
+        <div class="fld"><label for="ghPath">檔案名稱</label><input id="ghPath" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="data.json"></div>
+        <div class="fld"><label for="ghBranch">分支</label><input id="ghBranch" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="main"></div>
+      </div>
+      <div class="fld"><label for="ghToken">存取權杖（token）</label><input id="ghToken" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></div>
+      <p class="tip">token 只會存在這台裝置的瀏覽器裡，不會放進網頁檔案。</p>
+      <div class="btns" style="justify-content:flex-start;flex-wrap:wrap">
+        <button type="button" class="go" id="ghConnect">連線並同步</button>
+        <button type="button" class="ghost" id="ghSyncNow">立即同步</button>
+        <button type="button" class="ghost" id="ghDisconnect">中斷連線</button>
+      </div>
+      <h3>備份</h3>
+      <div class="btns" style="justify-content:flex-start;flex-wrap:wrap">
+        <button type="button" class="ghost" id="exportBtn">匯出資料</button>
+        <label class="ghost fileBtn">匯入資料<input type="file" id="importFile" accept=".json,application/json" hidden></label>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="ov" id="cfOv" role="alertdialog" aria-modal="true" aria-labelledby="cfMsg">
+  <div class="sheet cf">
+    <p id="cfMsg" class="cfMsg"></p>
+    <div class="btns"><button type="button" class="ghost" id="cfNo">取消</button><button type="button" class="danger" id="cfYes">刪除</button></div>
+  </div>
+</div>
+<style>
+.cf{max-width:360px}
+.ghSec{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.ghSec h3{font-size:15px;margin:0 0 8px}
+.ghSec h3:not(:first-child){margin-top:18px}
+.ghStatus{font-size:14px;color:var(--sub);margin:0 0 12px}
+.ghStatus.ok{color:#8fc49b}.ghStatus.err{color:#e88a7a}
+.fileBtn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:12px;font-weight:700;cursor:pointer}
+.cfMsg{margin:4px 0 18px;font-size:16px;line-height:1.6}
+.cfMsg b{display:block;font-size:17px;margin-bottom:4px}
+.danger{background:#e0796a;color:#fff}
+</style>
+
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="undo">復原</button></div>
+
+<script>
+{
+const $=s=>document.getElementById(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseKey=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(k,n)=>{const d=parseKey(k);d.setDate(d.getDate()+n);return dkey(d)};
+const WD='日一二三四五六';
+const LS='doglog-v1';
+
+let logs=[];             // {id,type,amount,meal,kind,brand,product,unit,note,ts,day}
+let dog={name:'',foodGoal:'',waterGoal:''};
+let favs={正餐:[],零食:[],保健品:[]};
+let moods={}; // day -> {mood,weather}
+let opens=[]; // {id,meal,brand,product,date}
+let stock=[]; // {id,meal,brand,product,qty,unit,exp,note}
+let day=dkey(new Date());
+let view='day';
+let db=null, mode='wait';
+let editing=null, form={type:'food',meal:'正餐',kind:'飼料',unit:'g'};
+let lastDeleted=null, toastT=0;
+
+/* ---------- storage：本機快取 + GitHub 同步 ---------- */
+const GH_KEY='parktick-github';
+let gh=null; try{gh=JSON.parse(localStorage.getItem(GH_KEY)||'null')}catch(e){}
+let ghSha=null, ghLast=0, ghErr='', queue=[], flushing=false, flushT=0;
+let base={opens:[],stock:[]};
+const clone=o=>JSON.parse(JSON.stringify(o));
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function normalize(o){
+  o=o&&typeof o==='object'?o:{};
+  const m={};for(const k in (o.moods||{})){const v=o.moods[k];m[k]=typeof v==='string'?{mood:v}:v}
+  return {v:1,logs:Array.isArray(o.logs)?o.logs:[],dog:Object.assign({name:'',foodGoal:'',waterGoal:''},o.dog||{}),
+    favs:Object.assign({正餐:[],零食:[],保健品:[]},o.favs||{}),opens:Array.isArray(o.opens)?o.opens:[],stock:Array.isArray(o.stock)?o.stock:[],moods:m};
+}
+const snapshot=()=>({v:1,logs,dog,favs,opens,moods,stock});
+function applyState(o){o=normalize(clone(o));logs=o.logs;dog=o.dog;favs=o.favs;opens=o.opens;stock=o.stock;moods=o.moods}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({...snapshot(),_queue:queue.length}))}catch(e){}}
+function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o)applyState(o)}catch(e){}}
+
+/* GitHub API */
+const b64e=str=>btoa(unescape(encodeURIComponent(str)));
+const b64d=b=>decodeURIComponent(escape(atob(String(b).replace(/\s/g,''))));
+function ghUrl(p){return 'https://api.github.com/repos/'+encodeURIComponent(gh.owner)+'/'+encodeURIComponent(gh.repo)+p}
+function ghHeaders(){return {'Authorization':'Bearer '+gh.token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}
+async function ghErrMsg(r){
+  if(r.status===401)return 'token 無效或已過期';
+  if(r.status===403)return 'token 沒有這個儲存庫的寫入權限（或請求太頻繁）';
+  if(r.status===404)return '找不到儲存庫，請檢查帳號、儲存庫名稱和 token 權限';
+  let m='';try{m=(await r.json()).message||''}catch(e){}
+  return 'GitHub 回應錯誤 '+r.status+(m?'：'+m:'');
+}
+async function ghGet(){
+  const path=gh.path.split('/').map(encodeURIComponent).join('/');
+  const r=await fetch(ghUrl('/contents/'+path+'?ref='+encodeURIComponent(gh.branch)+'&_='+Date.now()),{headers:ghHeaders(),cache:'no-store'});
+  if(r.status===404){
+    const rr=await fetch(ghUrl(''),{headers:ghHeaders(),cache:'no-store'});
+    if(rr.ok)return {data:null,sha:null};
+    throw new Error(await ghErrMsg(rr));
+  }
+  if(!r.ok)throw new Error(await ghErrMsg(r));
+  const j=await r.json();
+  let content=j.content;
+  if(!content&&j.size>0){
+    const br=await fetch(ghUrl('/git/blobs/'+j.sha),{headers:ghHeaders(),cache:'no-store'});
+    if(!br.ok)throw new Error(await ghErrMsg(br));
+    content=(await br.json()).content;
+  }
+  let data=null;
+  try{data=content?JSON.parse(b64d(content)):null}catch(e){throw new Error('data.json 不是正確的格式')}
+  return {data,sha:j.sha};
+}
+async function ghPut(state,sha){
+  const path=gh.path.split('/').map(encodeURIComponent).join('/');
+  const d=new Date();
+  const body={message:'ParkTick 更新 '+dkey(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes()),content:b64e(JSON.stringify(state,null,1)),branch:gh.branch};
+  if(sha)body.sha=sha;
+  const r=await fetch(ghUrl('/contents/'+path),{method:'PUT',headers:{...ghHeaders(),'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(r.status===409||r.status===422){let m='';try{m=(await r.clone().json()).message||''}catch(e){}
+    if(r.status===409||/sha|does not match/i.test(m))return {conflict:true};}
+  if(!r.ok)throw new Error(await ghErrMsg(r));
+  const j=await r.json();
+  return {ok:true,sha:j.content&&j.content.sha};
+}
+
+/* 變更佇列：先改畫面，再把「這次改了什麼」套到 GitHub 上最新的資料，避免蓋掉別人剛存的內容 */
+function adopt(remote){
+  const st=normalize(clone(remote));
+  base={opens:clone(st.opens),stock:clone(st.stock)};
+  for(const op of queue)applyOp(st,op);
+  applyState(st);saveLocal();render();
+  if($('entryOv').classList.contains('on'))paintFavs();
+}
+function applyOp(st,op){
+  switch(op.t){
+    case 'log':{const j=st.logs.findIndex(x=>x.id===op.e.id);if(j>=0)st.logs[j]=clone(op.e);else st.logs.push(clone(op.e));break}
+    case 'dellog':st.logs=st.logs.filter(x=>x.id!==op.id);break;
+    case 'day':{const x={...(st.moods[op.d]||{})};if(op.v)x[op.field]=op.v;else delete x[op.field];if(x.mood||x.weather)st.moods[op.d]=x;else delete st.moods[op.d];break}
+    case 'list':{let L=(st[op.name]||[]).filter(x=>!op.dels.includes(x.id));for(const u of op.ups){const i=L.findIndex(x=>x.id===u.id);if(i>=0)L[i]=clone(u);else L.push(clone(u))}st[op.name]=L;break}
+    case 'favs':st.favs=clone(op.f);break;
+    case 'dog':st.dog=clone(op.d);break;
+    case 'all':Object.assign(st,normalize(clone(op.st)));break;
+  }
+}
+const QKEY='parktick-queue';
+function saveQueue(){try{localStorage.setItem(QKEY,JSON.stringify(queue))}catch(e){}}
+function enqueue(op){queue.push(op);saveQueue();saveLocal();render();schedule()}
+function schedule(ms){clearTimeout(flushT);if(gh)flushT=setTimeout(flush,ms??800)}
+function listOp(name){
+  const b=new Map(base[name].map(x=>[x.id,JSON.stringify(x)]));
+  const cur=name==='opens'?opens:stock;
+  const ups=clone(cur.filter(x=>b.get(x.id)!==JSON.stringify(x)));
+  const dels=[...b.keys()].filter(id=>!cur.some(x=>x.id===id));
+  base[name]=clone(cur);
+  return {t:'list',name,ups,dels};
+}
+async function flush(){
+  if(!gh||flushing||!queue.length)return;
+  if(!navigator.onLine){ghStatus();return}
+  flushing=true;ghStatus('saving');
+  try{
+    for(let i=0;i<5;i++){
+      const {data,sha}=await ghGet();
+      const st=normalize(clone(data));
+      const ops=queue.slice();
+      for(const op of ops)applyOp(st,op);
+      st.opens=st.opens.filter(o=>!o.doneAt||Date.now()-o.doneAt<DONE_KEEP);
+      const r=await ghPut(st,sha);
+      if(r.ok){
+        ghSha=r.sha;queue.splice(0,ops.length);saveQueue();ghLast=Date.now();ghErr='';
+        base={opens:clone(st.opens),stock:clone(st.stock)};
+        const local=normalize(clone(st));for(const op of queue)applyOp(local,op);
+        applyState(local);saveLocal();render();
+        break;
+      }
+      await new Promise(res=>setTimeout(res,400+Math.random()*600));
+      if(i===4)throw new Error('同時有其他裝置在存檔，請稍後再試');
+    }
+  }catch(e){ghErr=e.message||String(e);flash('同步失敗：'+ghErr)}
+  finally{flushing=false;ghStatus();if(queue.length&&!ghErr)schedule(1500)}
+}
+async function pull(force){
+  if(!gh||flushing)return;
+  if(queue.length){flush();return}
+  try{
+    const {data,sha}=await ghGet();
+    ghErr='';ghLast=Date.now();
+    if(force||sha!==ghSha){ghSha=sha;if(data)adopt(data)}
+  }catch(e){ghErr=e.message||String(e)}
+  ghStatus();
+}
+
+async function putLog(e){
+  const i=logs.findIndex(x=>x.id===e.id);if(i>=0)logs[i]=e;else logs.push(e);
+  enqueue({t:'log',e:clone(e)});
+}
+async function delLog(id){
+  logs=logs.filter(x=>x.id!==id);
+  enqueue({t:'dellog',id});
+}
+const DONE_KEEP=3*864e5;
+const liveOpens=()=>opens.filter(o=>!o.doneAt||Date.now()-o.doneAt<DONE_KEEP);
+async function putDay(d,field,v){
+  const cur={...(moods[d]||{})};
+  if(v)cur[field]=v;else delete cur[field];
+  if(cur.mood||cur.weather)moods[d]=cur;else delete moods[d];
+  enqueue({t:'day',d,field,v});
+}
+async function putOpens(){opens=liveOpens();enqueue(listOp('opens'))}
+async function putStock(){enqueue(listOp('stock'))}
+async function putFavs(){enqueue({t:'favs',f:clone(favs)})}
+async function putDog(){enqueue({t:'dog',d:clone(dog)})}
+
+function setSync(t){$('sync').textContent=t}
+
+/* ---------- render ---------- */
+const unitOf=x=>x.type==='water'?'ml':x.type==='poop'?'':(x.unit||'g');
+const mealOf=x=>x.meal||(x.kind==='零食'?'零食':'正餐');
+const kindOf=x=>{if(mealOf(x)==='零食')return'';const k=x.kind||'';return k==='乾飼料'?'飼料':k==='濕食'?'罐頭':k};
+const sum=(d,t)=>logs.filter(x=>x.day===d&&x.type===t&&(t==='water'||unitOf(x)==='g')).reduce((a,x)=>a+(+x.amount||0),0);
+const fmt=n=>Math.round(n*10)/10;
+const mIcon=(m=>m==='零食'?'🦴':m==='保健品'?'💪':m==='藥品'?'💊':'🥣');
+const doneTxt=o=>{const d=new Date(o.doneAt);const left=Math.max(1,Math.ceil((o.doneAt+3*864e5-Date.now())/864e5));return (d.getMonth()+1)+'/'+d.getDate()+' 吃完・'+left+' 天後移除'};
+const openTxt=o=>{if(!/^\d{4}-\d\d-\d\d$/.test(o))return'';const a=parseKey(o),b=parseKey(dkey(new Date()));const n=Math.round((b-a)/864e5)+1;return (a.getMonth()+1)+'/'+a.getDate()+' 開封'+(n>0?'・第 '+n+' 天':'')};
+
+function weekStart(k){const d=parseKey(k);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return dkey(d)}
+function periodDays(){
+  const today=dkey(new Date());
+  let a,b;
+  if(view==='week'){a=weekStart(day);b=addDays(a,6)}
+  else{const d=parseKey(day);a=dkey(new Date(d.getFullYear(),d.getMonth(),1));b=dkey(new Date(d.getFullYear(),d.getMonth()+1,0))}
+  const out=[];for(let k=a;k<=b&&k<=today;k=addDays(k,1))out.push(k);
+  return {a,b,days:out};
+}
+function renderPeriod(today){
+  const {a,b,days}=periodDays();
+  const A=parseKey(a),B=parseKey(b);
+  $('dateLabel').textContent=view==='week'?(A.getMonth()+1)+'/'+A.getDate()+' – '+(B.getMonth()+1)+'/'+B.getDate()+(a<=today&&today<=b?' 本週':''):A.getFullYear()+' 年 '+(A.getMonth()+1)+' 月'+(a<=today&&today<=b?' 本月':'');
+  $('goToday').textContent=view==='week'?'回到本週':'回到本月';
+  $('goToday').style.display=a<=today&&today<=b?'none':'';
+  $('next').disabled=b>=today;
+  $('pTitle').textContent=view==='week'?'這週每天':'這個月每天';
+  const MO={懶洋洋:'🪫',沒電:'🪫',沒精神:'🪫',正常:'🔋',普通:'🔋',不錯:'🔋',過動:'⚡',滿電:'⚡',很好:'⚡'};
+  const WXE={雨天:'🌧️',陰天:'☁️',晴天:'☀️'};
+  const rows=days.map(k=>{const P=logs.filter(x=>x.day===k&&x.type==='poop');return {k,f:sum(k,'food'),w:sum(k,'water'),p:P.length,bad:P.filter(x=>x.state&&x.state!=='正常').length,fc:logs.some(x=>x.day===k&&x.type==='food'),wc:logs.some(x=>x.day===k&&x.type==='water'),m:moods[k]||{}}});
+  const fd=rows.filter(r=>r.fc), wd=rows.filter(r=>r.wc);
+  const tf=rows.reduce((s,r)=>s+r.f,0), tw=rows.reduce((s,r)=>s+r.w,0), tp=rows.reduce((s,r)=>s+r.p,0), tb=rows.reduce((s,r)=>s+r.bad,0);
+  $('pFood').textContent=fd.length?fmt(Math.round(tf/fd.length)):0;
+  $('pWater').textContent=wd.length?fmt(Math.round(tw/wd.length)):0;
+  $('pPoop').textContent=tp;
+  $('pFoodMeta').textContent=fd.length?'共 '+fmt(tf)+' g・記錄 '+fd.length+' 天':'';
+  $('pWaterMeta').textContent=wd.length?'共 '+fmt(tw)+' ml・記錄 '+wd.length+' 天':'';
+  $('pPoopMeta').textContent=tp?(tb?'有 '+tb+' 次不太正常':'都正常'):'';
+  $('pList').innerHTML=rows.length?rows.map(r=>{const d=parseKey(r.k);return `<li class="prow" data-day="${r.k}" tabindex="0" role="button">
+    <span class="dt">${d.getMonth()+1}/${d.getDate()}<small>週${WD[d.getDay()]}${r.k===today?'・今天':''}</small></span>
+    <span class="em">${MO[r.m.mood]||'·'} ${WXE[r.m.weather]||'·'}</span>
+    <span class="v${r.f?'':' zero'}">${fmt(r.f)}<small>g</small></span>
+    <span class="v${r.w?'':' zero'}">${fmt(r.w)}<small>ml</small></span>
+    <span class="v${r.p?'':' zero'}">${r.p}<small>次</small>${r.bad?'<small>⚠️</small>':''}</span></li>`}).join('')
+   :`<li class="empty" style="display:block">這段期間還沒有紀錄</li>`;
+}
+function render(){
+  const name=dog.name?.trim();
+
+  const today=dkey(new Date());
+  const d=parseKey(day);
+  setSeg('tabs',view);
+  const pv=view!=='day';
+  $('period').hidden=!pv;
+  for(const id of['dayRow','addRow','daySum','dayList','opensBox','stockBox'])$(id).hidden=pv;
+  if(pv)renderPeriod(today);
+  else{
+    $('dateLabel').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日（'+WD[d.getDay()]+'）'+(day===today?' 今天':'');
+    $('goToday').textContent='回到今天';
+    $('goToday').style.display=day===today?'none':'';
+    $('next').disabled=day>=today;
+  }
+  $('listTitle').textContent=day===today?'Today':(d.getMonth()+1)+'/'+d.getDate();
+
+  const ft=sum(day,'food'), wt=sum(day,'water');
+  $('foodTotal').textContent=fmt(ft);$('waterTotal').textContent=fmt(wt);
+  const fg=+dog.foodGoal||0, wg=+dog.waterGoal||0;
+  $('foodBar').style.width=(fg?Math.min(100,ft/fg*100):0)+'%';
+  $('waterBar').style.width=(wg?Math.min(100,wt/wg*100):0)+'%';
+  const items=logs.filter(x=>x.day===day).sort((a,b)=>a.ts-b.ts);
+  const mc=items.filter(x=>x.type==='food'&&mealOf(x)==='正餐').length, wc=items.filter(x=>x.type==='water').length;
+  const cnt=(meal,us)=>us.map(u=>{const n=items.filter(x=>x.type==='food'&&mealOf(x)===meal&&unitOf(x)===u).reduce((a,x)=>a+(+x.amount||0),0);return n?fmt(n)+' '+u:''}).filter(Boolean);
+  const pcs=cnt('零食',['根','片']), sup=cnt('保健品',['顆','匙']);
+  const nS=items.reduce((a,x)=>a+((x.supps||[]).length),0), nM=items.reduce((a,x)=>a+((x.meds||[]).length),0);
+  $('foodMeta').textContent=[fg&&'目標 '+fg+' g（'+Math.round(ft/fg*100)+'%）',mc&&'正餐 '+mc+' 餐',pcs.length&&'零食 '+pcs.join('、'),sup.length&&'保健品 '+sup.join('、'),nS&&'保健品 '+nS+' 項',nM&&'藥品 '+nM+' 項'].filter(Boolean).join('・');
+  $('waterMeta').textContent=[wg&&'目標 '+wg+' ml（'+Math.round(wt/wg*100)+'%）',wc&&'喝了 '+wc+' 次'].filter(Boolean).join('・');
+
+  const lastOf=t=>logs.filter(x=>x.type===t).sort((a,b)=>b.ts-a.ts)[0];
+  const ago=e=>{if(!e)return null;const m=Math.round((Date.now()-e.ts)/60000);if(m<0)return null;if(m<1)return '剛剛';if(m<60)return m+' 分鐘前';if(m<1440)return Math.floor(m/60)+' 小時前';return Math.floor(m/1440)+' 天前'};
+  const lf=lastOf('food'), lw=lastOf('water');
+  $('foodHint').textContent=lf&&ago(lf)?(ago(lf)==='剛剛'?'剛剛':'上次 '+ago(lf)):'記一筆餵食';
+  $('waterHint').textContent=lw&&ago(lw)?(ago(lw)==='剛剛'?'剛剛':'上次 '+ago(lw)):'記一筆喝水';
+
+  const MOODS=[['🪫','懶洋洋'],['🔋','正常'],['⚡','過動']];
+  const OLD={沒精神:'懶洋洋',沒電:'懶洋洋',普通:'正常',不錯:'正常',很好:'過動',滿電:'過動'};
+  const WX=[['🌧️','雨天'],['☁️','陰天'],['☀️','晴天']];
+  const di=moods[day]||{};
+  const mv=OLD[di.mood]||di.mood, wv=di.weather;
+  const pick=(L,v)=>{const m=L.find(x=>x[1]===v);return m?m[1]:'—'};
+  $('moodTxt').textContent=pick(MOODS,mv);
+  $('wxTxt').textContent=pick(WX,wv);
+  const btns=(L,v,k)=>L.map(m=>`<button type="button" data-${k}="${m[1]}" aria-pressed="${m[1]===v}" aria-label="${m[1]}" title="${m[1]}"><span class="ic">${m[0]}</span></button>`).join('');
+  $('moods').innerHTML=btns(MOODS,mv,'mood');
+  $('wxs').innerHTML=btns(WX,wv,'wx');
+  const poops=items.filter(x=>x.type==='poop');
+  const bad=poops.filter(x=>x.state&&x.state!=='正常');
+  $('poopTotal').textContent=poops.length;
+  const lp=lastOf('poop');
+  $('poopMeta').textContent=poops.length?(bad.length?'有 '+bad.length+' 次不太正常':'都正常'):'';
+  $('poopHint').textContent=lp&&ago(lp)?(ago(lp)==='剛剛'?'剛剛':'上次 '+ago(lp)):'記一筆';
+
+  const expInfo=e=>{if(!/^\d{4}-\d\d-\d\d$/.test(e||''))return {t:'未填期限',c:''};const n=Math.round((parseKey(e)-parseKey(today))/864e5);const D=parseKey(e);const ds=D.getFullYear()+'/'+(D.getMonth()+1)+'/'+D.getDate();
+    if(n<0)return {t:'⚠️ 已過期 '+(-n)+' 天（'+ds+'）',c:'bad',n};if(n===0)return {t:'⚠️ 今天到期',c:'bad',n};if(n<=30)return {t:'⚠️ 還有 '+n+' 天到期（'+ds+'）',c:'warn',n};return {t:ds+' 到期',c:'',n}};
+  const ss=[...stock].sort((a,b)=>(a.exp||'9999')<(b.exp||'9999')?-1:1);
+  const soon=ss.filter(x=>{const i=expInfo(x.exp);return i.n!=null&&i.n<=30}).length;
+  $('stockCnt').textContent=ss.length?ss.length+' 項'+(soon?'・'+soon+' 項快到期':''):'';
+  $('stockList').innerHTML=ss.length?ss.map(x=>{const i=expInfo(x.exp);return `<li><div class="dot food">${mIcon(x.meal)}</div>
+      <div><div class="what">${esc([x.brand,x.product].filter(Boolean).join(' ')||'未命名')}　<span class="q">${esc(x.qty)} ${esc(x.unit||'包')}</span></div>
+      <div class="note ${i.c}">${esc(i.t)}</div>${x.note?`<div class="note">${esc(x.note)}</div>`:''}</div>
+      <div class="act"><button class="txt" data-sopen="${esc(x.id)}" title="拿一${esc(x.unit||'包')}出來開封">開封</button><button data-sedit="${esc(x.id)}" aria-label="編輯" title="編輯">✏️</button><button data-sdel="${esc(x.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`}).join('')
+    :`<li class="empty" style="display:block">還沒有庫存紀錄</li>`;
+
+  const os=liveOpens().sort((a,b)=>(!!a.doneAt-!!b.doneAt)||(a.date<b.date?-1:1));
+  const act=os.filter(o=>!o.doneAt).length;
+  $('openCnt').textContent=act?act+' 包':'';
+  $('openList').innerHTML=os.length?os.map(o=>`<li class="${o.doneAt?'done':''}"><div class="dot food">${mIcon(o.meal)}</div>
+      <div><div class="what">${esc([o.brand,o.product].filter(Boolean).join(' ')||'未命名')}${o.store==='冷藏'?' <span title="冷藏" aria-label="冷藏">❄️</span>':o.store==='冷凍'?' <span title="冷凍" aria-label="冷凍">🧊</span>':''}</div><div class="note">${esc(o.doneAt?doneTxt(o):openTxt(o.date))}</div></div>
+      <div class="act"><button data-odone="${esc(o.id)}" aria-label="${o.doneAt?'取消吃完':'吃完了'}" title="${o.doneAt?'取消吃完':'吃完了'}">✅</button><button data-oedit="${esc(o.id)}" aria-label="編輯" title="編輯">✏️</button><button data-odel="${esc(o.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`).join('')
+    :`<li class="empty" style="display:block">還沒有開封紀錄</li>`;
+
+  const row=x=>{
+    const t=new Date(x.ts);
+    const f=x.type==='food', pp=x.type==='poop';
+    return `<li><div class="dot ${f?'food':'water'}">${pp?'💩':f?mIcon(mealOf(x)):'💧'}</div>
+      <div><div class="what">${pad(t.getHours())}:${pad(t.getMinutes())}　${pp?esc([x.pslot,x.state,x.color].filter(Boolean).join('・')||'Poop'):esc(fmt(+x.amount||0))+' '+esc(unitOf(x))}${f?`<em>${esc([x.slot,kindOf(x),[x.brand,x.product].filter(Boolean).join(' ')].filter(Boolean).join('・'))}</em>`:''}</div>
+      ${(x.supps&&x.supps.length)||(x.meds&&x.meds.length)?`<div class="note">${esc([...(x.supps||[]).map(i=>'💪 '+i.name+' '+fmt(i.qty)+' 顆'),...(x.meds||[]).map(i=>'💊 '+i.name+' '+fmt(i.qty)+' 顆')].join('、'))}</div>`:''}
+      ${x.note?`<div class="note">${esc(x.note)}</div>`:''}</div>
+      <div class="act"><button data-edit="${esc(x.id)}" aria-label="編輯" title="編輯">✏️</button><button data-del="${esc(x.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`};
+  const empty=t=>`<li class="empty" style="display:block">${mode==='wait'?'載入中…':t}</li>`;
+  const eats=items.filter(x=>x.type!=='poop');
+  $('list').innerHTML=eats.length?eats.map(row).join(''):empty('這天還沒有吃喝紀錄');
+  $('poopList').innerHTML=poops.length?poops.map(row).join(''):empty('這天還沒有 Poop 紀錄');
+
+}
+
+/* ---------- entry sheet ---------- */
+const PRE={};
+function setSeg(id,v){for(const b of $(id).children)b.setAttribute('aria-pressed',b.dataset.v===v)}
+function paintForm(){
+  const f=form.type==='food', pp=form.type==='poop';
+  for(const el of document.querySelectorAll('.foodOnly'))el.style.display=f?'':'none';
+  for(const el of document.querySelectorAll('.poopOnly'))el.style.display=pp?'':'none';
+  $('amtFld').style.display=pp?'none':'';
+  setSeg('poopSeg',form.state);setSeg('pSlotSeg',form.pslot);setSeg('pColorSeg',form.color);
+  const UNITS={零食:['根','片'],保健品:['顆','匙']};
+  const opts=f?UNITS[form.meal]:null;
+  const snack=!!opts;
+  form.unit=!f?'ml':opts?(opts.includes(form.unit)?form.unit:opts[0]):'g';
+  $('unitSeg').innerHTML=opts?opts.map(u=>`<button type="button" data-v="${u}">${u}</button>`).join(''):'';
+  $('unitSeg').style.display=snack?'':'none';
+  $('unitW').style.display=snack?'none':'';
+  $('unitW').textContent=form.unit;
+  $('kindFld').style.display=f&&form.meal==='正餐'?'':'none';
+  $('slotFld').style.display=f&&form.meal==='正餐'?'':'none';
+  $('extraFld').style.display=f&&form.meal==='正餐'?'':'none';
+  setSeg('slotSeg',form.slot);
+  setSeg('mealSeg',form.meal);setSeg('kindSeg',form.kind);setSeg('unitSeg',form.unit);
+  const u=f?form.unit:'ml';
+  $('presets').innerHTML=(PRE[u]||[]).map(n=>`<button type="button" data-p="${n}">${n}</button>`).join('');
+  $('entryTitle').textContent=(editing?'編輯':'記一筆')+(pp?'Poop':f?'Food':'喝水');
+  paintRecent();
+  paintFavs();
+}
+function openEntry(type,e){
+  editing=e||null;
+  const now=new Date();
+  const base=e?new Date(e.ts):(day===dkey(now)?now:new Date(parseKey(day).setHours(now.getHours(),now.getMinutes())));
+  form={type:e?e.type:type,meal:e?mealOf(e):'正餐',slot:(e&&e.slot)||(base.getHours()<15?'早餐':'晚餐'),kind:(e&&kindOf(e))||'飼料',unit:e&&e.type==='food'?unitOf(e):'g',state:(e&&e.state)||'正常',pslot:(e&&e.pslot)||(base.getHours()<12?'起床':base.getHours()<18?'下午':'睡前'),color:(e&&e.color)||'咖啡色'};
+  $('amt').value=e?e.amount:'';
+  $('brand').value=e?e.brand||'':'';
+  $('product').value=e?e.product||'':'';
+  $('note').value=e?e.note||'':'';
+  setX('supp',e&&e.supps);setX('med',e&&e.meds);
+  $('eDate').value=dkey(base);
+  $('eTime').value=pad(base.getHours())+':'+pad(base.getMinutes());
+  paintForm();
+  $('entryOv').classList.add('on');
+  setTimeout(()=>$('amt').focus(),50);
+}
+const close=id=>$(id).classList.remove('on');
+
+/* 記住用過的品牌與品名 */
+function combos(){
+  const m=new Map();
+  // 開封中的品項優先出現在建議裡
+  for(const o of liveOpens().filter(o=>!o.doneAt)){
+    if(!(o.brand||o.product))continue;
+    const k=o.meal+'|'+(o.brand||'')+'|'+(o.product||'');
+    if(!m.has(k))m.set(k,{meal:o.meal,kind:'',brand:o.brand||'',product:o.product||'',n:0});
+  }
+  for(const x of [...logs].sort((a,b)=>b.ts-a.ts)){
+    if(x.type!=='food'||!(x.brand||x.product))continue;
+    const k=mealOf(x)+'|'+(x.brand||'')+'|'+(x.product||'');
+    if(!m.has(k))m.set(k,{meal:mealOf(x),kind:kindOf(x),brand:x.brand||'',product:x.product||'',n:0});
+    else if(!m.get(k).kind)m.get(k).kind=kindOf(x);
+    m.get(k).n++;
+  }
+  return [...m.values()];
+}
+function paintFavs(){
+  const list=favs[form.meal]||[];
+  const b=$('brand').value.trim(), p=$('product').value.trim();
+  const has=list.some(c=>c.brand===b&&c.product===p);
+  $('favs').innerHTML=list.map((c,i)=>`<span class="fav"><button type="button" data-fav="${i}">${esc([c.brand,c.product].filter(Boolean).join(' '))}</button><button type="button" class="x" data-unfav="${i}" aria-label="從常用移除">×</button></span>`).join('')
+    +((b||p)&&!has?`<button type="button" class="addFav" data-addfav="1">＋ 加入常用</button>`:'')
+    +(!list.length&&!(b||p)?`<span class="tip" style="margin:0">填好品牌、品名後可加入常用</span>`:'');
+}
+$('favs').onclick=e=>{
+  const t=e.target.closest('button');if(!t)return;
+  const list=favs[form.meal]||(favs[form.meal]=[]);
+  if(t.dataset.addfav){const c={brand:$('brand').value.trim(),product:$('product').value.trim()};if(form.meal==='正餐')c.kind=form.kind;list.push(c);putFavs();paintFavs();return}
+  if(t.dataset.unfav!=null){list.splice(+t.dataset.unfav,1);putFavs();paintFavs();return}
+  if(t.dataset.fav!=null){const c=list[+t.dataset.fav];if(!c)return;$('brand').value=c.brand;$('product').value=c.product;if(form.meal==='正餐'&&c.kind){form.kind=c.kind;setSeg('kindSeg',c.kind)}fillProducts();paintFavs();$('amt').focus()}
+};
+for(const id of['brand','product'])$(id).addEventListener('change',()=>paintFavs());
+for(const id of['brand','product'])$(id).addEventListener('input',()=>paintFavs());
+let recentList=[];
+function paintRecent(){
+  const all=combos();
+  const mine=all.filter(c=>c.meal===form.meal);
+  recentList=mine.slice(0,6);
+  const uniq=a=>[...new Set(a.filter(Boolean))];
+  $('brandList').innerHTML=uniq(mine.map(c=>c.brand)).map(v=>`<option value="${esc(v)}">`).join('');
+  fillProducts();
+}
+function fillProducts(){
+  const b=$('brand').value.trim();
+  const ps=[...new Set(combos().filter(c=>c.meal===form.meal&&(!b||c.brand===b)).map(c=>c.product).filter(Boolean))];
+  $('productList').innerHTML=ps.map(v=>`<option value="${esc(v)}">`).join('');
+}
+$('brand').addEventListener('input',fillProducts);
+$('product').addEventListener('input',()=>{
+  const v=$('product').value.trim(), b=$('brand').value.trim();
+  if(!v)return;
+  const hits=combos().filter(c=>c.meal===form.meal&&c.product===v&&c.brand);
+  if(!hits.length||hits.some(c=>c.brand===b))return;
+  const c=hits[0];
+  $('brand').value=c.brand;
+  if(form.meal==='正餐'&&c.meal==='正餐'&&c.kind){form.kind=c.kind;setSeg('kindSeg',form.kind)}
+});
+
+$('addFood').onclick=()=>openEntry('food');
+$('addWater').onclick=()=>openEntry('water');
+$('mealSeg').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==form.meal){form.meal=v;$('brand').value='';$('product').value='';paintForm()}};
+$('pSlotSeg').onclick=e=>{const v=e.target.dataset.v;if(v){form.pslot=v;setSeg('pSlotSeg',v)}};
+$('poopSeg').onclick=e=>{const v=e.target.dataset.v;if(v){form.state=v;setSeg('poopSeg',v)}};
+$('pColorSeg').onclick=e=>{const v=e.target.dataset.v;if(v){form.color=v;setSeg('pColorSeg',v)}};
+$('addPoop').onclick=()=>openEntry('poop');
+$('moods').onclick=e=>{const b=e.target.closest('[data-mood]');if(!b)return;const v=b.dataset.mood;putDay(day,'mood',b.getAttribute('aria-pressed')==='true'?'':v)};
+$('wxs').onclick=e=>{const b=e.target.closest('[data-wx]');if(!b)return;const v=b.dataset.wx;putDay(day,'weather',b.getAttribute('aria-pressed')==='true'?'':v)};
+$('slotSeg').onclick=e=>{const v=e.target.dataset.v;if(v){form.slot=v;setSeg('slotSeg',v);$('eTime').value=v==='早餐'?'07:05':'19:30'}};
+$('unitSeg').onclick=e=>{const v=e.target.dataset.v;if(v){form.unit=v;paintForm()}};
+$('kindSeg').onclick=e=>{const v=e.target.dataset.v;if(v){form.kind=v;setSeg('kindSeg',v)}};
+$('presets').onclick=e=>{const p=e.target.dataset.p;if(p)$('amt').value=p};
+$('cancelEntry').onclick=()=>close('entryOv');
+$('entryForm').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const pp=form.type==='poop';
+  const amt=pp?0:parseFloat($('amt').value);
+  if(!pp&&!(amt>0)){$('amt').focus();return}
+  const[y,m,d]=$('eDate').value.split('-').map(Number);const[h,mi]=$('eTime').value.split(':').map(Number);
+  const dt=new Date(y,m-1,d,h,mi);
+  const f=form.type==='food';
+  const e={id:editing?editing.id:uid(),type:form.type,amount:amt,meal:f?form.meal:'',kind:f&&form.meal==='正餐'?form.kind:'',slot:f&&form.meal==='正餐'?form.slot:'',supps:f&&form.meal==='正餐'?getX('supp'):[],meds:f&&form.meal==='正餐'?getX('med'):[],brand:f?$('brand').value.trim():'',product:f?$('product').value.trim():'',unit:pp?'':f?form.unit:'ml',state:pp?form.state:'',pslot:pp?form.pslot:'',color:pp?form.color:'',note:$('note').value.trim(),ts:dt.getTime(),day:dkey(dt)};
+  close('entryOv');
+  day=e.day;
+  putLog(e);
+  flash(editing?'已更新':pp?'已記錄 Poop・'+e.state:'已記錄'+(f?e.meal+' ':'喝水 ')+amt+' '+e.unit);
+  editing=null;
+});
+
+/* ---------- 保健品 / 藥品 ---------- */
+const XK={supp:{box:'suppBox',rows:'suppRows',list:'suppList',field:'supps'},med:{box:'medBox',rows:'medRows',list:'medList',field:'meds'}};
+function xRow(k,it){const r=document.createElement('div');r.className='xrow';
+  r.innerHTML=`<input class="xn" type="text" maxlength="40" placeholder="品名" list="${XK[k].list}" autocomplete="off"><input class="xq" type="number" inputmode="decimal" min="0" step="any" placeholder="1"><span>顆</span><button type="button" class="xdel" aria-label="移除">×</button>`;
+  r.querySelector('.xn').value=it?it.name||'':'';r.querySelector('.xq').value=it&&it.qty!=null?it.qty:1;
+  $(XK[k].rows).appendChild(r);return r}
+function setX(k,items){
+  const on=!!(items&&items.length);
+  $(XK[k].rows).innerHTML='';
+  if(on)items.forEach(it=>xRow(k,it));
+  $(XK[k].box).hidden=!on;
+  $('extraSeg').querySelector(`[data-x="${k}"]`).setAttribute('aria-pressed',on);
+  const names=[...new Set(logs.flatMap(x=>(x[XK[k].field]||[]).map(i=>i.name)).filter(Boolean))];
+  $(XK[k].list).innerHTML=names.map(v=>`<option value="${esc(v)}">`).join('');
+}
+function getX(k){if($(XK[k].box).hidden)return[];return [...$(XK[k].rows).children].map(r=>({name:r.querySelector('.xn').value.trim(),qty:parseFloat(r.querySelector('.xq').value)||1})).filter(i=>i.name)}
+$('extraSeg').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;const k=b.dataset.x;
+  if($(XK[k].box).hidden){$(XK[k].box).hidden=false;b.setAttribute('aria-pressed','true');if(!$(XK[k].rows).children.length)xRow(k).querySelector('.xn').focus()}
+  else{$(XK[k].box).hidden=true;b.setAttribute('aria-pressed','false')}};
+for(const k of['supp','med'])$(XK[k].box).addEventListener('click',e=>{
+  if(e.target.closest('.xdel')){e.target.closest('.xrow').remove();if(!$(XK[k].rows).children.length){$(XK[k].box).hidden=true;$('extraSeg').querySelector(`[data-x="${k}"]`).setAttribute('aria-pressed','false')}}
+  if(e.target.closest('[data-xadd]'))xRow(k).querySelector('.xn').focus();
+});
+
+/* ---------- list / week ---------- */
+const listClick=e=>{
+  const ed=e.target.dataset.edit, dl=e.target.dataset.del;
+  if(ed){const x=logs.find(l=>l.id===ed);if(x)openEntry(x.type,x)}
+  if(dl){const x=logs.find(l=>l.id===dl);if(!x)return;
+    const t=new Date(x.ts),lab=x.type==='poop'?'Poop':x.type==='water'?'Water':'Food';
+    askDelete('刪除這筆 '+lab+' 紀錄？',pad(t.getHours())+':'+pad(t.getMinutes())+(x.type==='poop'?'':' '+fmt(+x.amount||0)+' '+unitOf(x))+'。刪除後可以在提示上按「復原」。').then(ok=>{if(!ok)return;
+      delLog(dl);lastUndo=()=>putLog(x);flash('已刪除一筆',true)})}
+};
+$('list').onclick=listClick;$('poopList').onclick=listClick;
+const shift=n=>{
+  if(view==='day')day=addDays(day,n);
+  else if(view==='week')day=addDays(weekStart(day),7*n);
+  else{const d=parseKey(day);day=dkey(new Date(d.getFullYear(),d.getMonth()+n,1))}
+  const t=dkey(new Date());if(day>t)day=t;
+  render();
+};
+$('prev').onclick=()=>shift(-1);
+$('next').onclick=()=>{if(!$('next').disabled)shift(1)};
+$('goToday').onclick=()=>{day=dkey(new Date());render()};
+$('tabs').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==view){view=v;if(v==='day'){const t=dkey(new Date());const{a,b}=periodDays();if(a<=t&&t<=b)day=t}render()}};
+const goDay=li=>{if(li){view='day';day=li.dataset.day;render();window.scrollTo({top:0})}};
+$('pList').onclick=e=>goDay(e.target.closest('[data-day]'));
+$('pList').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goDay(e.target.closest('[data-day]'))}};
+
+/* ---------- 開封 ---------- */
+let oEditing=null, oMeal='正餐', oStore='常溫';
+function oLists(){
+  const c=combos().filter(x=>x.meal===oMeal).concat(opens.filter(x=>x.meal===oMeal)), b=$('oBrand').value.trim();
+  const u=a=>[...new Set(a.filter(Boolean))];
+  $('oBrandList').innerHTML=u(c.map(x=>x.brand)).map(v=>`<option value="${esc(v)}">`).join('');
+  $('oProductList').innerHTML=u(c.filter(x=>!b||x.brand===b).map(x=>x.product)).map(v=>`<option value="${esc(v)}">`).join('');
+}
+function openOpen(o){
+  oEditing=o||null;oMeal=o?o.meal:'正餐';
+  $('oBrand').value=o?o.brand:'';$('oProduct').value=o?o.product:'';$('oDate').value=o?o.date:dkey(new Date());
+  oStore=o&&(o.store==='冷藏'||o.store==='冷凍')?o.store:'常溫';setSeg('oStoreSeg',oStore);
+  setSeg('oMealSeg',oMeal);oLists();
+  $('openOv').classList.add('on');setTimeout(()=>$('oBrand').focus(),50);
+}
+$('addOpen').onclick=e=>{e.preventDefault();e.stopPropagation();openOpen()};
+try{if(localStorage.getItem('parktick-opens')==='closed')$('opensBox').open=false}catch(e){}
+$('opensBox').addEventListener('toggle',()=>{try{localStorage.setItem('parktick-opens',$('opensBox').open?'open':'closed')}catch(e){}});
+$('oMealSeg').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==oMeal){oMeal=v;$('oBrand').value='';$('oProduct').value='';setSeg('oMealSeg',v);oLists()}};
+$('oStoreSeg').onclick=e=>{const v=e.target.dataset.v;if(v){oStore=v;setSeg('oStoreSeg',v)}};
+$('oBrand').addEventListener('input',oLists);
+$('oProduct').addEventListener('input',()=>{
+  const v=$('oProduct').value.trim();if(!v)return;
+  const h=combos().filter(c=>c.meal===oMeal&&c.product===v&&c.brand);
+  if(h.length&&!h.some(c=>c.brand===$('oBrand').value.trim()))$('oBrand').value=h[0].brand;
+});
+$('cancelOpen').onclick=()=>close('openOv');
+$('openForm').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const o={...(oEditing&&oEditing.doneAt?{doneAt:oEditing.doneAt}:{}),id:oEditing?oEditing.id:uid(),meal:oMeal,store:oStore,brand:$('oBrand').value.trim(),product:$('oProduct').value.trim(),date:$('oDate').value};
+  if(!o.brand&&!o.product){$('oBrand').focus();return}
+  const i=opens.findIndex(x=>x.id===o.id);if(i>=0)opens[i]=o;else opens.push(o);
+  close('openOv');putOpens();flash(oEditing?'已更新':'已新增開封紀錄');oEditing=null;
+});
+$('openList').onclick=e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.oedit){const o=opens.find(x=>x.id===t.dataset.oedit);if(o)openOpen(o)}
+  if(t.dataset.odone){const o=opens.find(x=>x.id===t.dataset.odone);if(o){const n={...o};if(n.doneAt)delete n.doneAt;else n.doneAt=Date.now();opens=opens.map(x=>x.id===n.id?n:x);putOpens();flash(n.doneAt?'標記為吃完了，3 天後自動移除':'已取消吃完')}}
+  if(t.dataset.odel){const o=opens.find(x=>x.id===t.dataset.odel);if(!o)return;
+    askDelete('刪除開封紀錄？',([o.brand,o.product].filter(Boolean).join(' ')||'未命名')+'。刪除後可以在提示上按「復原」。').then(ok=>{if(!ok)return;
+      const snap=opens.map(x=>({...x}));opens=opens.filter(x=>x.id!==o.id);putOpens();
+      lastUndo=()=>{opens=snap;putOpens()};flash('已刪除開封紀錄',true)})}
+};
+
+/* ---------- 庫存 ---------- */
+let sEditing=null,sMeal='正餐',sUnit='包';
+function sLists(){
+  const c=combos().filter(x=>x.meal===sMeal).concat(stock.filter(x=>x.meal===sMeal)),b=$('sBrand').value.trim();
+  const u=a=>[...new Set(a.filter(Boolean))];
+  $('sBrandList').innerHTML=u(c.map(x=>x.brand)).map(v=>`<option value="${esc(v)}">`).join('');
+  $('sProductList').innerHTML=u(c.filter(x=>!b||x.brand===b).map(x=>x.product)).map(v=>`<option value="${esc(v)}">`).join('');
+}
+function openStock(x){
+  sEditing=x||null;sMeal=x?x.meal:'正餐';sUnit=x?x.unit||'包':'包';
+  $('sBrand').value=x?x.brand:'';$('sProduct').value=x?x.product:'';$('sQty').value=x?x.qty:1;$('sExp').value=x?x.exp||'':'';$('sNote').value=x?x.note||'':'';
+  setSeg('sMealSeg',sMeal);setSeg('sUnitSeg',sUnit);sLists();
+  $('stOv').classList.add('on');setTimeout(()=>$('sBrand').focus(),50);
+}
+$('addStock').onclick=e=>{e.preventDefault();e.stopPropagation();openStock()};
+try{if(localStorage.getItem('parktick-stock')==='closed')$('stockBox').open=false}catch(e){}
+$('stockBox').addEventListener('toggle',()=>{try{localStorage.setItem('parktick-stock',$('stockBox').open?'open':'closed')}catch(e){}});
+$('sMealSeg').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==sMeal){sMeal=v;$('sBrand').value='';$('sProduct').value='';setSeg('sMealSeg',v);sLists()}};
+$('sUnitSeg').onclick=e=>{const v=e.target.dataset.v;if(v){sUnit=v;setSeg('sUnitSeg',v)}};
+$('sBrand').addEventListener('input',sLists);
+$('sProduct').addEventListener('input',()=>{
+  const v=$('sProduct').value.trim();if(!v)return;
+  const h=combos().concat(stock).filter(c=>c.meal===sMeal&&c.product===v&&c.brand);
+  if(h.length&&!h.some(c=>c.brand===$('sBrand').value.trim()))$('sBrand').value=h[0].brand;
+});
+$('cancelStock').onclick=()=>close('stOv');
+$('stForm').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const q=parseInt($('sQty').value,10);
+  const x={id:sEditing?sEditing.id:uid(),meal:sMeal,brand:$('sBrand').value.trim(),product:$('sProduct').value.trim(),qty:isNaN(q)?0:q,unit:sUnit,exp:$('sExp').value,note:$('sNote').value.trim()};
+  if(!x.brand&&!x.product){$('sBrand').focus();return}
+  const i=stock.findIndex(y=>y.id===x.id);if(i>=0)stock[i]=x;else stock.push(x);
+  close('stOv');putStock();flash(sEditing?'已更新':'已加入庫存');sEditing=null;
+});
+let lastStock=null;
+$('stockList').onclick=e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.sedit){const x=stock.find(y=>y.id===t.dataset.sedit);if(x)openStock(x)}
+  if(t.dataset.sdel){const x=stock.find(y=>y.id===t.dataset.sdel);if(!x)return;
+    askDelete('刪除這項庫存？',([x.brand,x.product].filter(Boolean).join(' ')||'未命名')+' '+x.qty+' '+(x.unit||'包')+'。刪除後可以在提示上按「復原」。').then(ok=>{if(!ok)return;
+      const snap=stock.map(y=>({...y}));stock=stock.filter(y=>y.id!==x.id);putStock();
+      lastUndo=()=>{stock=snap;putStock()};flash('已刪除庫存',true)})}
+  if(t.dataset.sopen){
+    const x=stock.find(y=>y.id===t.dataset.sopen);if(!x)return;
+    const snap=stock.map(y=>({...y})),openId=uid();
+    const left=(+x.qty||0)-1;
+    stock=left>0?stock.map(y=>y.id===x.id?{...y,qty:left}:y):stock.filter(y=>y.id!==x.id);
+    opens=liveOpens().concat([{id:openId,meal:x.meal,store:'常溫',brand:x.brand,product:x.product,date:dkey(new Date())}]);
+    putStock();putOpens();
+    lastUndo=()=>{stock=snap;opens=opens.filter(o=>o.id!==openId);putStock();putOpens()};
+    flash('已開封一'+(x.unit||'包')+(left>0?'，庫存剩 '+left:'，庫存已用完'),true);
+  }
+};
+
+/* ---------- settings ---------- */
+$('openSettings').onclick=()=>{$('sName').value=dog.name||'';$('sFood').value=dog.foodGoal||'';$('sWater').value=dog.waterGoal||'';$('setOv').classList.add('on');setTimeout(()=>$('sName').focus(),50)};
+$('cancelSet').onclick=()=>close('setOv');
+$('setForm').addEventListener('submit',ev=>{ev.preventDefault();dog={name:$('sName').value.trim(),foodGoal:$('sFood').value,waterGoal:$('sWater').value};close('setOv');putDog();flash('設定已儲存')});
+for(const id of['entryOv','setOv','openOv','stOv'])$(id).addEventListener('click',e=>{if(e.target.id===id)close(id)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){close('entryOv');close('setOv');close('openOv');close('stOv');if($('cfOv').classList.contains('on'))cfEnd(false)}});
+
+/* ---------- toast ---------- */
+let lastUndo=null, cfDone=null;
+function askDelete(title,sub,yes){
+  return new Promise(res=>{
+    $('cfYes').textContent=yes||'刪除';
+    $('cfMsg').innerHTML='<b>'+esc(title)+'</b>'+esc(sub||'刪除後可以在提示上按「復原」救回來。');
+    cfDone=res;$('cfOv').classList.add('on');setTimeout(()=>$('cfNo').focus(),50);
+  });
+}
+const cfEnd=v=>{$('cfOv').classList.remove('on');if(cfDone){const f=cfDone;cfDone=null;f(v)}};
+$('cfNo').onclick=()=>cfEnd(false);
+$('cfYes').onclick=()=>cfEnd(true);
+$('cfOv').addEventListener('click',e=>{if(e.target.id==='cfOv')cfEnd(false)});
+function flash(msg,undo){
+  $('toastMsg').textContent=msg;$('undo').style.display=undo?'':'none';
+  $('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),undo?10000:2200);
+  if(!undo)lastUndo=null;
+}
+$('undo').onclick=()=>{
+  if(lastUndo){const f=lastUndo;lastUndo=null;f();flash('已復原')}
+  else $('toast').classList.remove('on')};
+
+/* ---------- GitHub 設定畫面 ---------- */
+function fmtTime(t){const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())}
+function ghStatus(state){
+  const el=$('ghStatus');el.className='ghStatus';
+  let t;
+  if(!gh)t='尚未設定，資料只存在這台裝置。';
+  else if(state==='saving')t='同步中…';
+  else if(ghErr){t='⚠️ '+ghErr;el.classList.add('err')}
+  else if(queue.length)t=navigator.onLine?'有 '+queue.length+' 筆變更等待同步…':'目前離線，連上網路後會自動同步（'+queue.length+' 筆）';
+  else if(ghLast){t='✓ 已同步 '+gh.owner+'/'+gh.repo+'（'+fmtTime(ghLast)+'）';el.classList.add('ok')}
+  else t='連線中…';
+  el.textContent=t;
+  $('ghBanner').hidden=!!gh&&!ghErr;
+  $('ghBannerTxt').textContent=gh?'同步出了問題：'+ghErr:'資料目前只存在這台裝置。';
+  $('ghBannerBtn').textContent=gh?'查看設定':'設定 GitHub 同步';
+}
+function fillGhForm(){
+  $('ghOwner').value=gh?gh.owner:'';$('ghRepo').value=gh?gh.repo:'';$('ghPath').value=gh?gh.path:'data.json';$('ghBranch').value=gh?gh.branch:'main';
+  $('ghToken').value='';$('ghToken').placeholder=gh?'已儲存（要更換才需要重新貼上）':'github_pat_…';
+  ghStatus();
+}
+$('openSettings').addEventListener('click',fillGhForm);
+$('ghBannerBtn').onclick=()=>{$('openSettings').click()};
+$('ghConnect').onclick=async()=>{
+  const cfg={owner:$('ghOwner').value.trim(),repo:$('ghRepo').value.trim(),path:($('ghPath').value.trim()||'data.json').replace(/^\/+/,''),branch:$('ghBranch').value.trim()||'main',token:$('ghToken').value.trim()||(gh&&gh.token)||''};
+  if(!cfg.owner||!cfg.repo||!cfg.token){ghErr='';$('ghStatus').textContent='請填好帳號、儲存庫名稱和 token。';$('ghStatus').className='ghStatus err';return}
+  const prev=gh;gh=cfg;ghErr='';ghStatus('saving');
+  try{
+    const {data,sha}=await ghGet();
+    try{localStorage.setItem(GH_KEY,JSON.stringify(gh))}catch(e){}
+    ghSha=sha;ghLast=Date.now();
+    if(data){adopt(data);flash(queue.length?'已連線，正在把這台裝置的新紀錄一起同步':'已連線，載入 GitHub 上的資料');if(queue.length)flush()}
+    else{queue=[{t:'all',st:clone(snapshot())}];saveQueue();await flush();flash('已連線，把這台裝置的資料存到 GitHub')}
+  }catch(e){
+    gh=prev;const msg=e.message||String(e);ghErr=prev?ghErr:'';ghStatus();
+    const el=$('ghStatus');el.textContent='⚠️ 連線失敗：'+msg;el.className='ghStatus err';return;
+  }
+  ghStatus();
+};
+$('ghSyncNow').onclick=()=>{if(!gh)return;ghErr='';queue.length?flush():pull(true)};
+$('ghDisconnect').onclick=()=>{
+  askDelete('中斷 GitHub 同步？','這台裝置會刪除 token，之後的紀錄只存在這台裝置。GitHub 上的資料不會被刪除。','中斷連線').then(ok=>{
+    if(!ok)return;gh=null;ghSha=null;queue=[];saveQueue();try{localStorage.removeItem(GH_KEY)}catch(e){}fillGhForm();flash('已中斷同步')});
+};
+$('exportBtn').onclick=()=>{
+  const blob=new Blob([JSON.stringify(snapshot(),null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='parktick-'+dkey(new Date())+'.json';
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+};
+$('importFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let o;try{o=JSON.parse(await f.text())}catch(err){flash('檔案格式不正確');return}
+  if(!o||!Array.isArray(o.logs)){flash('這不是 ParkTick 的資料檔');return}
+  askDelete('匯入資料？','會用這個檔案的內容取代目前所有紀錄（共 '+o.logs.length+' 筆）。'+(gh?'匯入後也會同步到 GitHub。':''),'匯入').then(ok=>{
+    if(!ok)return;const prevState=clone(snapshot());
+    const st=normalize(o);applyState(st);base={opens:clone(opens),stock:clone(stock)};
+    enqueue({t:'all',st:clone(st)});
+    lastUndo=()=>{const p=normalize(prevState);applyState(p);base={opens:clone(opens),stock:clone(stock)};enqueue({t:'all',st:clone(p)})};
+    flash('已匯入',true);
+  });
+};
+
+/* ---------- start ---------- */
+mode='local';
+loadLocal();
+try{queue=JSON.parse(localStorage.getItem(QKEY)||'[]');if(!Array.isArray(queue))queue=[]}catch(e){queue=[]}
+base={opens:clone(opens),stock:clone(stock)};
+render();ghStatus();
+setInterval(()=>{render();if(gh&&!document.hidden)pull()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&gh)pull()});
+window.addEventListener('online',()=>{if(gh){ghErr='';queue.length?flush():pull()}});
+window.addEventListener('beforeunload',e=>{if(queue.length&&gh){e.preventDefault();e.returnValue=''}});
+if(gh)pull(true);
+}
+</script>
+</body>
+</html>
