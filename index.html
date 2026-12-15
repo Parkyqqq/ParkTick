@@ -217,7 +217,17 @@ h2{font-size:17px;margin-bottom:12px}
 .rw .rest em{font-style:normal;color:var(--sub);font-size:14px;display:block}
 .rw .rest .note{line-height:1.5}
 .note{font-size:14px;color:var(--sub);overflow-wrap:anywhere}
-.act{display:flex;gap:4px}
+.act{display:flex;gap:4px;position:relative;align-items:center}
+.act .more{font-size:20px;letter-spacing:1px;color:var(--sub);opacity:1}
+.act .more[aria-expanded=true]{background:var(--sun);color:var(--ink)}
+.menu{position:absolute;right:0;top:calc(100% + 4px);z-index:7;min-width:9.5em;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:grid;gap:2px}
+.menu[hidden]{display:none}
+.act .menu button{width:100%;justify-content:flex-start;text-align:start;padding:0 12px;font-size:15px;opacity:1;color:var(--ink);border-radius:8px;display:flex;align-items:center}
+.act .menu button:hover{background:var(--sun)}
+.act .menu .mdel{color:#e88a7a}
+.sFilter{margin:2px 0 12px;gap:6px}
+.sFilter button{min-height:36px;padding:0 12px;font-size:14px}
+.note .kd{color:var(--ink);opacity:.8}
 .act button{background:transparent;padding:0;width:44px;font-size:18px;opacity:.75}
 .act button:hover{opacity:1}
 .act button:hover{background:var(--line)}
@@ -290,6 +300,7 @@ h2{font-size:17px;margin-bottom:12px}
 </style>
   <details class="opens stock" id="stockBox" open>
     <summary class="hd"><h2><span class="chev" aria-hidden="true">▾</span>庫存 <span class="cnt" id="stockCnt"></span></h2><button type="button" id="addStock">＋ 新增</button></summary>
+    <div class="seg sFilter" id="stockFilter" role="group" aria-label="篩選庫存"></div>
     <ul class="list" id="stockList"></ul>
   </details>
 </main>
@@ -579,7 +590,7 @@ h2{font-size:17px;margin-bottom:12px}
         <button type="button" class="ghost" id="exportBtn">匯出資料</button>
         <label class="ghost fileBtn">匯入資料<input type="file" id="importFile" accept=".json,application/json" hidden></label>
       </div>
-      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 11:48:52</p>
+      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 15:36:23</p>
     </div>
   </form>
 </div>
@@ -830,6 +841,7 @@ function kibble(d){
 }
 const sum=(d,t)=>logs.filter(x=>x.day===d&&x.type===t).reduce((a,x)=>t==='water'?a+(+x.amount||0):a+itemsOf(x).filter(i=>i.unit==='g').reduce((b,i)=>b+(+i.amount||0),0),0);
 const fmt=n=>Math.round(n*10)/10;
+const moreMenu=(ea,da,id)=>`<button type="button" class="more" aria-label="更多動作" aria-haspopup="menu" aria-expanded="false">⋯</button><div class="menu" role="menu" hidden><button type="button" role="menuitem" ${ea}="${esc(id)}">✏️ 編輯</button><button type="button" role="menuitem" class="mdel" ${da}="${esc(id)}">🗑️ 刪除</button></div>`;
 const mIcon=(m=>m==='零食'?'🦴':m==='保健品'?'💪':m==='藥品'?'💊':'🥣');
 const doneTxt=o=>{const d=new Date(o.doneAt);const left=Math.max(1,Math.ceil((o.doneAt+3*864e5-Date.now())/864e5));return (d.getMonth()+1)+'/'+d.getDate()+' 吃完・'+left+' 天後從清單隱藏'};
 const openTxt=(o,ref)=>{if(!/^\d{4}-\d\d-\d\d$/.test(o))return'';const a=parseKey(o),b=parseKey(ref||dkey(new Date()));const n=Math.round((b-a)/864e5)+1;return (a.getMonth()+1)+'/'+a.getDate()+' 開封'+(n>0?'・第 '+n+' 天':'')};
@@ -937,14 +949,21 @@ function render(){
 
   const expInfo=e=>{if(!/^\d{4}-\d\d-\d\d$/.test(e||''))return {t:'未填期限',c:''};const n=Math.round((parseKey(e)-parseKey(today))/864e5);const D=parseKey(e);const ds=D.getFullYear()+'/'+(D.getMonth()+1)+'/'+D.getDate();
     if(n<0)return {t:'⚠️ 已過期 '+(-n)+' 天（'+ds+'）',c:'bad',n};if(n===0)return {t:'⚠️ 今天到期',c:'bad',n};if(n<=30)return {t:'⚠️ 還有 '+n+' 天到期（'+ds+'）',c:'warn',n};return {t:ds+' 到期',c:'',n}};
-  const ss=[...stock].sort((a,b)=>(a.exp||'9999')<(b.exp||'9999')?-1:1);
-  const soon=ss.filter(x=>{const i=expInfo(x.exp);return i.n!=null&&i.n<=30}).length;
-  $('stockCnt').textContent=ss.length?ss.length+' 項'+(soon?'・'+soon+' 項快到期':''):'';
+  const tagsOf=x=>[x.store==='冷凍'?'冷凍':'常溫',x.meal,x.kind].filter(Boolean);
+  const ORDER=['常溫','冷凍','正餐','零食','保健品','藥品','飼料','鮮食','副食','罐頭','啃咬','嗅聞'];
+  const present=new Set(stock.flatMap(tagsOf));
+  const chips=ORDER.filter(t=>present.has(t));
+  if(stockFilter&&!present.has(stockFilter))stockFilter='';
+  $('stockFilter').hidden=stock.length<2||chips.length<2;
+  $('stockFilter').innerHTML=['',...chips].map(t=>{const n=t?stock.filter(x=>tagsOf(x).includes(t)).length:stock.length;return `<button type="button" data-sf="${t}" aria-pressed="${t===stockFilter}">${t||'全部'} ${n}</button>`}).join('');
+  const ss=stock.filter(x=>!stockFilter||tagsOf(x).includes(stockFilter)).sort((a,b)=>(a.exp||'9999')<(b.exp||'9999')?-1:1);
+  const soon=stock.filter(x=>{const i=expInfo(x.exp);return i.n!=null&&i.n<=30}).length;
+  $('stockCnt').textContent=stock.length?stock.length+' 項'+(soon?'・'+soon+' 項快到期':''):'';
   $('stockList').innerHTML=ss.length?ss.map(x=>{const i=expInfo(x.exp);return `<li><div class="dot food">${mIcon(x.meal)}</div>
-      <div><div class="what">${esc([x.kind,[x.brand,x.product].filter(Boolean).join(' '),x.flavor].filter(Boolean).join('・')||'未命名')}${x.store==='冷凍'?' <span title="冷凍" aria-label="冷凍">🧊</span>':''}　<span class="q">${esc(x.qty)} ${esc(x.unit||'包')}</span></div>
-      <div class="note ${i.c}">${esc(i.t)}</div>${x.note?`<div class="note">${esc(x.note)}</div>`:''}</div>
-      <div class="act"><button class="txt" data-sopen="${esc(x.id)}" title="拿一${esc(x.unit||'包')}出來開封">開封</button><button data-sedit="${esc(x.id)}" aria-label="編輯" title="編輯">✏️</button><button data-sdel="${esc(x.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`}).join('')
-    :`<li class="empty" style="display:block"><span class="ei" aria-hidden="true">📦</span>庫存是空的，按「＋ 新增」記下家裡的存貨</li>`;
+      <div><div class="what">${esc([[x.brand,x.product].filter(Boolean).join(' '),x.flavor].filter(Boolean).join('・')||'未命名')}${x.store==='冷凍'?' <span title="冷凍" aria-label="冷凍">🧊</span>':''}　<span class="q">${esc(x.qty)} ${esc(x.unit||'包')}</span></div>
+      <div class="note">${x.kind?`<span class="kd">${esc(x.kind)}</span>・`:''}<span class="${i.c}">${esc(i.t)}</span></div>${x.note?`<div class="note">${esc(x.note)}</div>`:''}</div>
+      <div class="act"><button class="txt" data-sopen="${esc(x.id)}" title="拿一${esc(x.unit||'包')}出來開封">開封</button>${moreMenu('data-sedit','data-sdel',x.id)}</div></li>`}).join('')
+    :`<li class="empty" style="display:block"><span class="ei" aria-hidden="true">📦</span>${stock.length?'這個分類沒有庫存':'庫存是空的，按「＋ 新增」記下家裡的存貨'}</li>`;
 
   const isToday=day===today;
   const doneDay=o=>o.doneAt?dkey(new Date(o.doneAt)):null;
@@ -955,8 +974,8 @@ function render(){
   const act=os.filter(o=>!doneOn(o)).length;
   $('openCnt').textContent=act?act+' 包':'';
   $('openList').innerHTML=os.length?os.map(o=>`<li class="${doneOn(o)?'done':''}"><div class="dot food">${mIcon(o.meal)}</div>
-      <div><div class="what">${esc([o.kind,[o.brand,o.product].filter(Boolean).join(' '),o.flavor].filter(Boolean).join('・')||'未命名')}${o.store==='冷藏'?' <span title="冷藏" aria-label="冷藏">❄️</span>':o.store==='冷凍'?' <span title="冷凍" aria-label="冷凍">🧊</span>':''}</div><div class="note">${esc(doneOn(o)?(isToday?doneTxt(o):openTxt(o.date,day)+'・這天吃完'):openTxt(o.date,day))}</div></div>
-      <div class="act"><button data-odone="${esc(o.id)}" aria-label="${o.doneAt?'取消吃完':'吃完了'}" title="${o.doneAt?'取消吃完':'吃完了'}">✅</button><button data-oedit="${esc(o.id)}" aria-label="編輯" title="編輯">✏️</button><button data-odel="${esc(o.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`).join('')
+      <div><div class="what">${esc([[o.brand,o.product].filter(Boolean).join(' '),o.flavor].filter(Boolean).join('・')||'未命名')}${o.store==='冷藏'?' <span title="冷藏" aria-label="冷藏">❄️</span>':o.store==='冷凍'?' <span title="冷凍" aria-label="冷凍">🧊</span>':''}</div><div class="note">${o.kind?`<span class="kd">${esc(o.kind)}</span>・`:''}${esc(doneOn(o)?(isToday?doneTxt(o):openTxt(o.date,day)+'・這天吃完'):openTxt(o.date,day))}</div></div>
+      <div class="act"><button data-odone="${esc(o.id)}" aria-label="${o.doneAt?'取消吃完':'吃完了'}" title="${o.doneAt?'取消吃完':'吃完了'}">✅</button>${moreMenu('data-oedit','data-odel',o.id)}</div></li>`).join('')
     :`<li class="empty" style="display:block"><span class="ei" aria-hidden="true">🫙</span>${isToday?'目前沒有開封中的食物':'這天沒有開封中的食物'}</li>`;
 
   const ln=(desc,amt)=>`<div class="ln">${desc?`<span class="d">${esc(desc)}</span>`:''}${amt?`<b>${esc(amt)}</b>`:''}</div>`;
@@ -990,7 +1009,7 @@ function render(){
       <div class="rest">${lines(x)}
       ${(x.supps&&x.supps.length)||(x.meds&&x.meds.length)?`<div class="note">${esc([...(x.supps||[]).map(i=>'💪 '+i.name+' '+fmt(i.qty)+' 顆'),...(x.meds||[]).map(i=>'💊 '+i.name+' '+fmt(i.qty)+' 顆')].join('、'))}</div>`:''}
       ${x.note?`<div class="note">${esc(x.note)}</div>`:''}</div></div>
-      <div class="act"><button data-edit="${esc(x.id)}" aria-label="編輯" title="編輯">✏️</button><button data-del="${esc(x.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`};
+      <div class="act">${moreMenu('data-edit','data-del',x.id)}</div></li>`};
   const empty=t=>`<li class="empty" style="display:block">${mode==='wait'?'載入中…':t}</li>`;
   const eats=items.filter(x=>x.type==='food'), waters=items.filter(x=>x.type==='water');
   const emptyI=(ic,a,b)=>`<li class="empty" style="display:block">${mode==='wait'?'載入中…':`<span class="ei" aria-hidden="true">${ic}</span>${isToday?a:b}`}</li>`;
@@ -1418,6 +1437,8 @@ $('openList').onclick=e=>{
 };
 
 /* ---------- 庫存 ---------- */
+let stockFilter='';try{stockFilter=localStorage.getItem('parktick-sfilter')||''}catch(e){}
+$('stockFilter').onclick=e=>{const b=e.target.closest('[data-sf]');if(!b)return;stockFilter=b.dataset.sf===stockFilter?'':b.dataset.sf;try{localStorage.setItem('parktick-sfilter',stockFilter)}catch(err){}render()};
 let sEditing=null,sMeal='正餐',sUnit='包';
 function sLists(){
   const c=combos().filter(x=>x.meal===sMeal).concat(stock.filter(x=>x.meal===sMeal)),b=$('sBrand').value.trim();
@@ -1507,6 +1528,15 @@ $('cancelSet').onclick=()=>close('setOv');
 $('setForm').addEventListener('submit',ev=>{ev.preventDefault();dog={name:$('sName').value.trim(),foodGoal:$('sFood').value,waterGoal:$('sWater').value};close('setOv');putDog();flash('設定已儲存')});
 for(const id of['entryOv','setOv','openOv','stOv'])$(id).addEventListener('click',e=>{if(e.target.id===id)close(id)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){close('entryOv');close('setOv');close('openOv');close('stOv');if($('cfOv').classList.contains('on'))cfEnd(false)}});
+
+/* ---------- ⋯ 選單 ---------- */
+function closeMenus(except){for(const m of document.querySelectorAll('.menu:not([hidden])'))if(m!==except){m.hidden=true;const b=m.previousElementSibling;if(b)b.setAttribute('aria-expanded','false')}}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.more');
+  if(b){const m=b.nextElementSibling;const open=m.hidden;closeMenus(m);m.hidden=!open;b.setAttribute('aria-expanded',open);if(open){const f=m.querySelector('button');f&&f.focus()}return}
+  closeMenus();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
 
 /* ---------- toast ---------- */
 let lastUndo=null, cfDone=null;
