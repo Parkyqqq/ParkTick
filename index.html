@@ -36,8 +36,39 @@ button{cursor:pointer;min-height:44px;border-radius:12px;border:0}
 .datebar{display:flex;align-items:center;gap:6px;margin-top:12px;flex-wrap:wrap}
 .datebar button{background:transparent;border:1px solid var(--line);width:44px;font-size:18px;color:var(--sub)}
 .datebar button:hover{background:var(--sun)}
-.datebar strong{font-size:17px;font-weight:600;min-width:9em;text-align:center}
+.datebar{position:relative}
+.datebar .dlab{width:auto;min-width:9.5em;font-size:17px;font-weight:600;color:var(--ink);padding:0 12px}
+.datebar .dlab::after{content:"▾";font-size:12px;color:var(--sub);margin-inline-start:6px}
 .datebar .today{width:auto!important;padding:0 14px;font-size:14px!important}
+.datebar .today.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.calPop{position:absolute;top:calc(100% + 8px);left:0;z-index:8;width:min(330px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.calHd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.calHd strong{font-size:16px}
+.calPop .calHd button{width:44px}
+.calWk,.calGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.calWk span{font-size:12px;color:var(--sub);padding:4px 0}
+.calGrid button{width:auto!important;min-height:40px;font-size:15px!important;color:var(--ink)!important;border:0!important;border-radius:10px;position:relative;background:transparent}
+.calGrid button.dim{visibility:hidden}
+.calGrid button:disabled,.calList button:disabled{opacity:.3;cursor:default}
+.calGrid button.td{box-shadow:inset 0 0 0 1.5px var(--sub)}
+.calGrid button.sel,.calList button.sel{background:var(--ink)!important;color:var(--bg)!important}
+.calGrid button.has::after{content:"";position:absolute;left:50%;bottom:5px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--sub)}
+.calGrid button.sel.has::after{background:var(--bg)}
+.calGrid button.wsel,.calGrid button.hov{background:var(--ink)!important;color:var(--bg)!important;border-radius:0}
+.calGrid button.hov:not(.wsel){background:var(--sun)!important;color:var(--ink)!important}
+.calGrid button:nth-child(7n+1).wsel,.calGrid button:nth-child(7n+1).hov,.calGrid button.wsel.first,.calGrid button.hov.first{border-radius:10px 0 0 10px}
+.calGrid button:nth-child(7n).wsel,.calGrid button:nth-child(7n).hov,.calGrid button.wsel.last,.calGrid button.hov.last{border-radius:0 10px 10px 0}
+.calGrid.wk{column-gap:0}
+.calGrid.wk button.wsel,.calGrid.wk button.hov{border-radius:0!important}
+.calGrid.wk button:nth-child(7n+1).wsel,.calGrid.wk button:nth-child(7n+1).hov,.calGrid.wk button.first.wsel,.calGrid.wk button.first.hov{border-radius:10px 0 0 10px!important}
+.calGrid.wk button:nth-child(7n).wsel,.calGrid.wk button:nth-child(7n).hov,.calGrid.wk button.last.wsel,.calGrid.wk button.last.hov{border-radius:0 10px 10px 0!important}
+.calGrid.wk button.td{box-shadow:none;text-decoration:underline;text-underline-offset:4px}
+.calList{display:grid;gap:6px}
+.calList.m{grid-template-columns:repeat(3,minmax(0,1fr))}
+.calList button{width:auto!important;font-size:15px!important;color:var(--ink)!important;text-align:center;padding:0 10px}
+.calList:not(.m) button{display:flex;justify-content:space-between;align-items:center;text-align:start}
+.calList button small{color:var(--sub);font-size:12px}
+.calList button.sel small{color:var(--bg)}
 .gear{background:transparent;border:1px solid var(--line);color:var(--sub);padding:0 14px;font-size:14px;flex:none}
 .gear:hover{background:var(--sun)}
 .tools{display:flex;gap:8px;flex:none}
@@ -58,10 +89,11 @@ button{cursor:pointer;min-height:44px;border-radius:12px;border:0}
       <button type="button" data-v="month">Month</button>
     </div>
     <div class="datebar">
-      <button id="prev" aria-label="前一天">‹</button>
-      <strong id="dateLabel"></strong>
-      <button id="next" aria-label="後一天">›</button>
-      <button id="goToday" class="today">回到今天</button>
+      <button id="prev" aria-label="往前">‹</button>
+      <button id="dateLabel" class="dlab" aria-haspopup="dialog" aria-expanded="false"></button>
+      <button id="next" aria-label="往後">›</button>
+      <button id="goToday" class="today">今天</button>
+      <div class="calPop" id="calPop" hidden role="dialog" aria-label="選擇日期"></div>
       <span class="sync" id="sync" hidden></span>
     </div>
   <section class="dayRow" id="dayRow">
@@ -90,12 +122,13 @@ body{padding-bottom:96px}
 .stat .lab{color:var(--sub);font-size:14px}
 .stat .num{font-size:clamp(34px,7vw,48px);margin:6px 0 2px}
 .stat .num .pl{font-size:.6em;color:var(--sub);margin:0 .12em;vertical-align:.12em}
-#foodTotal{white-space:nowrap}
-#foodTotal.two{font-size:.72em}
+#foodTotal,#pFood{white-space:nowrap}
+#foodTotal.two,#pFood.two{font-size:.72em}
+.kv .kl{display:block;white-space:nowrap;line-height:1.35}.kv .ki{font-size:10px;margin-inline-end:3px;vertical-align:.1em}
 .kn{white-space:nowrap}
 .ks{font-size:11px;line-height:0;vertical-align:1.15em;margin-inline-end:1px}
-#foodTotal.two .ks{font-size:10px}
-@media(max-width:520px){#daySum{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}#foodTotal.two{font-size:.62em}#foodTotal.two+small{font-size:14px;margin-inline-start:2px}}
+#foodTotal.two .ks,#pFood.two .ks{font-size:10px}
+@media(max-width:520px){#daySum,#period .sum{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}#foodTotal.two,#pFood.two{font-size:.62em}#foodTotal.two+small{font-size:14px;margin-inline-start:2px}}
 .stat .num{white-space:nowrap}
 .stat .num small{font-size:18px;color:var(--sub);margin-inline-start:4px}
 .bar{height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:12px}
@@ -112,7 +145,7 @@ body{padding-bottom:96px}
 
   <section class="sum" id="daySum" aria-label="今日總計">
     <div class="stat">
-      <div class="lab">Food・飼料</div>
+      <div class="lab">Food</div>
       <div class="num"><span id="foodTotal">0</span><small>g</small></div>
       <div class="bar"><i id="foodBar" style="background:var(--food);width:0"></i></div>
       <div class="meta" id="foodMeta"></div>
@@ -205,13 +238,13 @@ h2{font-size:17px;margin-bottom:12px}
 </style>
   <section id="period" hidden>
     <div class="sum">
-      <div class="stat"><div class="lab">飼料平均</div><div class="num"><span id="pFood">0</span><small>g/天</small></div><div class="meta" id="pFoodMeta"></div></div>
-      <div class="stat"><div class="lab">Water 平均</div><div class="num"><span id="pWater">0</span><small>ml/天</small></div><div class="meta" id="pWaterMeta"></div></div>
+      <div class="stat"><div class="lab">Food 平均</div><div class="num"><span id="pFood">0</span><small>g</small></div><div class="meta" id="pFoodMeta"></div></div>
+      <div class="stat"><div class="lab">Water 平均</div><div class="num"><span id="pWater">0</span><small>ml</small></div><div class="meta" id="pWaterMeta"></div></div>
       <div class="stat"><div class="lab">Poop</div><div class="num"><span id="pPoop">0</span><small>次</small></div><div class="meta" id="pPoopMeta"></div></div>
     </div>
     <div class="cols">
       <h2 id="pTitle">每日紀錄</h2>
-      <div class="phead"><span>日期</span><span>精神 天氣</span><span>飼料</span><span>Water</span><span>Poop</span></div>
+      <div class="phead"><span>日期</span><span>精神 天氣</span><span>Food</span><span>Water</span><span>Poop</span></div>
       <ul class="list" id="pList"></ul>
       <p class="tip">點任一天可以看那天的詳細紀錄。</p>
     </div>
@@ -507,7 +540,7 @@ h2{font-size:17px;margin-bottom:12px}
         <button type="button" class="ghost" id="exportBtn">匯出資料</button>
         <label class="ghost fileBtn">匯入資料<input type="file" id="importFile" accept=".json,application/json" hidden></label>
       </div>
-      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 10:21</p>
+      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 10:31</p>
     </div>
   </form>
 </div>
@@ -677,7 +710,6 @@ async function flush(){
       const st=normalize(clone(data));
       const ops=queue.slice();
       for(const op of ops)applyOp(st,op);
-      st.opens=st.opens.filter(o=>!o.doneAt||Date.now()-o.doneAt<DONE_KEEP);
       const r=await ghPut(st,sha);
       if(r.ok){
         ghSha=r.sha;queue.splice(0,ops.length);saveQueue();ghLast=Date.now();ghErr='';
@@ -719,7 +751,7 @@ async function putDay(d,field,v){
   if(cur.mood||cur.weather)moods[d]=cur;else delete moods[d];
   enqueue({t:'day',d,field,v});
 }
-async function putOpens(){opens=liveOpens();enqueue(listOp('opens'))}
+async function putOpens(){enqueue(listOp('opens'))}
 async function putStock(){enqueue(listOp('stock'))}
 async function putFavs(){enqueue({t:'favs',f:clone(favs)})}
 async function putDog(){enqueue({t:'dog',d:clone(dog)})}
@@ -732,6 +764,8 @@ const mealOf=x=>x.meal||(x.kind==='零食'?'零食':'正餐');
 const KINDS={正餐:['飼料','鮮食','副食','罐頭'],零食:['啃咬','嗅聞']};
 const kindOf=x=>{const k=x.kind||'';if(mealOf(x)==='零食')return KINDS.零食.includes(k)?k:'';return k==='乾飼料'?'飼料':k==='濕食'?'罐頭':k};
 const itemsOf=x=>Array.isArray(x.foods)&&x.foods.length>1?x.foods.map(i=>({...i,unit:i.unit||(mealOf(x)==='正餐'?'g':unitOf(x))})):[{amount:+x.amount||0,unit:unitOf(x)}];
+const knH=(ic,v)=>'<span class="kn"><span class="ks" aria-hidden="true">'+ic+'</span>'+fmt(v)+'</span>';
+const kbHTML=(b,d)=>b&&d?knH('☀️',b)+'<span class="pl">+</span>'+knH('🌙',d):b?knH('☀️',b):d?knH('🌙',d):'0';
 function kibble(d){
   const r={早餐:0,晚餐:0};
   for(const x of logs){
@@ -745,8 +779,8 @@ function kibble(d){
 const sum=(d,t)=>logs.filter(x=>x.day===d&&x.type===t).reduce((a,x)=>t==='water'?a+(+x.amount||0):a+itemsOf(x).filter(i=>i.unit==='g').reduce((b,i)=>b+(+i.amount||0),0),0);
 const fmt=n=>Math.round(n*10)/10;
 const mIcon=(m=>m==='零食'?'🦴':m==='保健品'?'💪':m==='藥品'?'💊':'🥣');
-const doneTxt=o=>{const d=new Date(o.doneAt);const left=Math.max(1,Math.ceil((o.doneAt+3*864e5-Date.now())/864e5));return (d.getMonth()+1)+'/'+d.getDate()+' 吃完・'+left+' 天後移除'};
-const openTxt=o=>{if(!/^\d{4}-\d\d-\d\d$/.test(o))return'';const a=parseKey(o),b=parseKey(dkey(new Date()));const n=Math.round((b-a)/864e5)+1;return (a.getMonth()+1)+'/'+a.getDate()+' 開封'+(n>0?'・第 '+n+' 天':'')};
+const doneTxt=o=>{const d=new Date(o.doneAt);const left=Math.max(1,Math.ceil((o.doneAt+3*864e5-Date.now())/864e5));return (d.getMonth()+1)+'/'+d.getDate()+' 吃完・'+left+' 天後從清單隱藏'};
+const openTxt=(o,ref)=>{if(!/^\d{4}-\d\d-\d\d$/.test(o))return'';const a=parseKey(o),b=parseKey(ref||dkey(new Date()));const n=Math.round((b-a)/864e5)+1;return (a.getMonth()+1)+'/'+a.getDate()+' 開封'+(n>0?'・第 '+n+' 天':'')};
 
 function weekStart(k){const d=parseKey(k);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return dkey(d)}
 function periodDays(){
@@ -760,17 +794,19 @@ function periodDays(){
 function renderPeriod(today){
   const {a,b,days}=periodDays();
   const A=parseKey(a),B=parseKey(b);
-  $('dateLabel').textContent=view==='week'?(A.getMonth()+1)+'/'+A.getDate()+' – '+(B.getMonth()+1)+'/'+B.getDate()+(a<=today&&today<=b?' 本週':''):A.getFullYear()+' 年 '+(A.getMonth()+1)+' 月'+(a<=today&&today<=b?' 本月':'');
-  $('goToday').textContent=view==='week'?'回到本週':'回到本月';
-  $('goToday').style.display=a<=today&&today<=b?'none':'';
+  $('dateLabel').textContent=view==='week'?(A.getMonth()+1)+'/'+A.getDate()+' – '+(B.getMonth()+1)+'/'+B.getDate():A.getFullYear()+' 年 '+(A.getMonth()+1)+' 月';
+  $('goToday').textContent=view==='week'?'本週':'本月';
+  $('goToday').classList.toggle('on',a<=today&&today<=b);
   $('next').disabled=b>=today;
   $('pTitle').textContent=view==='week'?'這週每天':'這個月每天';
   const MO={懶洋洋:'🪫',沒電:'🪫',沒精神:'🪫',正常:'🔋',普通:'🔋',不錯:'🔋',過動:'⚡',滿電:'⚡',很好:'⚡'};
   const WXE={雨天:'🌧️',陰天:'☁️',晴天:'☀️'};
-  const rows=days.map(k=>{const P=logs.filter(x=>x.day===k&&x.type==='poop');const kb=kibble(k);return {k,f:kb.早餐+kb.晚餐,w:sum(k,'water'),p:P.length,bad:P.filter(x=>x.state&&x.state!=='正常').length,fc:kb.早餐+kb.晚餐>0,wc:logs.some(x=>x.day===k&&x.type==='water'),m:moods[k]||{}}});
+  const rows=days.map(k=>{const P=logs.filter(x=>x.day===k&&x.type==='poop');const kb=kibble(k);return {k,f:kb.早餐+kb.晚餐,fb:kb.早餐,fd:kb.晚餐,w:sum(k,'water'),p:P.length,bad:P.filter(x=>x.state&&x.state!=='正常').length,fc:kb.早餐+kb.晚餐>0,wc:logs.some(x=>x.day===k&&x.type==='water'),m:moods[k]||{}}});
   const fd=rows.filter(r=>r.fc), wd=rows.filter(r=>r.wc);
   const tf=rows.reduce((s,r)=>s+r.f,0), tw=rows.reduce((s,r)=>s+r.w,0), tp=rows.reduce((s,r)=>s+r.p,0), tb=rows.reduce((s,r)=>s+r.bad,0);
-  $('pFood').textContent=fd.length?fmt(Math.round(tf/fd.length)):0;
+  const bd=rows.filter(r=>r.fb), dd=rows.filter(r=>r.fd);
+  const ab=bd.length?Math.round(bd.reduce((a,r)=>a+r.fb,0)/bd.length):0, ad=dd.length?Math.round(dd.reduce((a,r)=>a+r.fd,0)/dd.length):0;
+  $('pFood').innerHTML=kbHTML(ab,ad);$('pFood').classList.toggle('two',!!(ab&&ad));
   $('pWater').textContent=wd.length?fmt(Math.round(tw/wd.length)):0;
   $('pPoop').textContent=tp;
   $('pFoodMeta').textContent=fd.length?'共 '+fmt(tf)+' g・記錄 '+fd.length+' 天':'';
@@ -779,7 +815,7 @@ function renderPeriod(today){
   $('pList').innerHTML=rows.length?rows.map(r=>{const d=parseKey(r.k);return `<li class="prow" data-day="${r.k}" tabindex="0" role="button">
     <span class="dt">${d.getMonth()+1}/${d.getDate()}<small>週${WD[d.getDay()]}${r.k===today?'・今天':''}</small></span>
     <span class="em">${MO[r.m.mood]||'·'} ${WXE[r.m.weather]||'·'}</span>
-    <span class="v${r.f?'':' zero'}">${fmt(r.f)}<small>g</small></span>
+    <span class="v kv${r.f?'':' zero'}">${r.f?[r.fb&&'<span class="kl"><span class="ki">☀️</span>'+fmt(r.fb)+'<small>g</small></span>',r.fd&&'<span class="kl"><span class="ki">🌙</span>'+fmt(r.fd)+'<small>g</small></span>'].filter(Boolean).join(''):'0<small>g</small>'}</span>
     <span class="v${r.w?'':' zero'}">${fmt(r.w)}<small>ml</small></span>
     <span class="v${r.p?'':' zero'}">${r.p}<small>次</small>${r.bad?'<small>⚠️</small>':''}</span></li>`}).join('')
    :`<li class="empty" style="display:block">這段期間還沒有紀錄</li>`;
@@ -792,12 +828,13 @@ function render(){
   setSeg('tabs',view);
   const pv=view!=='day';
   $('period').hidden=!pv;
-  for(const id of['dayRow','addRow','daySum','dayList','opensBox','stockBox'])$(id).hidden=pv;
+  for(const id of['dayRow','addRow','daySum','dayList','opensBox'])$(id).hidden=pv;
+  $('stockBox').hidden=pv||day!==today;
   if(pv)renderPeriod(today);
   else{
-    $('dateLabel').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日（'+WD[d.getDay()]+'）'+(day===today?' 今天':'');
-    $('goToday').textContent='回到今天';
-    $('goToday').style.display=day===today?'none':'';
+    $('dateLabel').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日（'+WD[d.getDay()]+'）';
+    $('goToday').textContent='今天';
+    $('goToday').classList.toggle('on',day===today);
     $('next').disabled=day>=today;
   }
   $('listTitle').textContent=day===today?'Today':(d.getMonth()+1)+'/'+d.getDate();
@@ -854,13 +891,18 @@ function render(){
       <div class="act"><button class="txt" data-sopen="${esc(x.id)}" title="拿一${esc(x.unit||'包')}出來開封">開封</button><button data-sedit="${esc(x.id)}" aria-label="編輯" title="編輯">✏️</button><button data-sdel="${esc(x.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`}).join('')
     :`<li class="empty" style="display:block">還沒有庫存紀錄</li>`;
 
-  const os=liveOpens().sort((a,b)=>(!!a.doneAt-!!b.doneAt)||(a.date<b.date?-1:1));
-  const act=os.filter(o=>!o.doneAt).length;
+  const isToday=day===today;
+  const doneDay=o=>o.doneAt?dkey(new Date(o.doneAt)):null;
+  // 選到過去的日子：顯示那天已經開封、而且那天還沒吃完的
+  const shown=isToday?liveOpens():opens.filter(o=>o.date&&o.date<=day&&(!o.doneAt||doneDay(o)>=day));
+  const doneOn=o=>isToday?!!o.doneAt:doneDay(o)===day;
+  const os=shown.slice().sort((a,b)=>(doneOn(a)-doneOn(b))||(a.date<b.date?-1:1));
+  const act=os.filter(o=>!doneOn(o)).length;
   $('openCnt').textContent=act?act+' 包':'';
-  $('openList').innerHTML=os.length?os.map(o=>`<li class="${o.doneAt?'done':''}"><div class="dot food">${mIcon(o.meal)}</div>
-      <div><div class="what">${esc([o.kind,[o.brand,o.product].filter(Boolean).join(' '),o.flavor].filter(Boolean).join('・')||'未命名')}${o.store==='冷藏'?' <span title="冷藏" aria-label="冷藏">❄️</span>':o.store==='冷凍'?' <span title="冷凍" aria-label="冷凍">🧊</span>':''}</div><div class="note">${esc(o.doneAt?doneTxt(o):openTxt(o.date))}</div></div>
+  $('openList').innerHTML=os.length?os.map(o=>`<li class="${doneOn(o)?'done':''}"><div class="dot food">${mIcon(o.meal)}</div>
+      <div><div class="what">${esc([o.kind,[o.brand,o.product].filter(Boolean).join(' '),o.flavor].filter(Boolean).join('・')||'未命名')}${o.store==='冷藏'?' <span title="冷藏" aria-label="冷藏">❄️</span>':o.store==='冷凍'?' <span title="冷凍" aria-label="冷凍">🧊</span>':''}</div><div class="note">${esc(doneOn(o)?(isToday?doneTxt(o):openTxt(o.date,day)+'・這天吃完'):openTxt(o.date,day))}</div></div>
       <div class="act"><button data-odone="${esc(o.id)}" aria-label="${o.doneAt?'取消吃完':'吃完了'}" title="${o.doneAt?'取消吃完':'吃完了'}">✅</button><button data-oedit="${esc(o.id)}" aria-label="編輯" title="編輯">✏️</button><button data-odel="${esc(o.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`).join('')
-    :`<li class="empty" style="display:block">還沒有開封紀錄</li>`;
+    :`<li class="empty" style="display:block">${isToday?'還沒有開封紀錄':'這天沒有開封中的食物'}</li>`;
 
   const ln=(desc,amt)=>`<div class="ln">${esc(desc)}${amt?`<b>${esc(amt)}</b>`:''}</div>`;
   const lines=x=>{
@@ -1161,10 +1203,57 @@ const shift=n=>{
   const t=dkey(new Date());if(day>t)day=t;
   render();
 };
-$('prev').onclick=()=>shift(-1);
-$('next').onclick=()=>{if(!$('next').disabled)shift(1)};
-$('goToday').onclick=()=>{day=dkey(new Date());render()};
-$('tabs').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==view){view=v;if(v==='day'){const t=dkey(new Date());const{a,b}=periodDays();if(a<=t&&t<=b)day=t}render()}};
+$('prev').onclick=()=>{closeCal();shift(-1)};
+$('next').onclick=()=>{closeCal();if(!$('next').disabled)shift(1)};
+$('goToday').onclick=()=>{day=dkey(new Date());closeCal();render()};
+
+/* ---------- 月曆 ---------- */
+let calY=0,calM=0;
+function openCal(){
+  const d=parseKey(day);calY=d.getFullYear();calM=d.getMonth();
+  renderCal();$('calPop').hidden=false;$('dateLabel').setAttribute('aria-expanded','true');
+}
+function closeCal(){$('calPop').hidden=true;$('dateLabel').setAttribute('aria-expanded','false')}
+function renderCal(){
+  const today=dkey(new Date()),T=parseKey(today);
+  let h='';
+  if(view==='month'){
+    h=`<div class="calHd"><button type="button" data-cnav="-12" aria-label="前一年">‹</button><strong>${calY} 年</strong><button type="button" data-cnav="12" aria-label="後一年" ${calY>=T.getFullYear()?'disabled':''}>›</button></div><div class="calList m">`;
+    const cur=parseKey(day);
+    for(let m=0;m<12;m++){const k=dkey(new Date(calY,m,1));const fut=calY>T.getFullYear()||(calY===T.getFullYear()&&m>T.getMonth());
+      h+=`<button type="button" data-pick="${k}" class="${cur.getFullYear()===calY&&cur.getMonth()===m?'sel':''}" ${fut?'disabled':''}>${m+1} 月</button>`}
+    h+='</div>';
+  }else{
+    h=`<div class="calHd"><button type="button" data-cnav="-1" aria-label="上個月">‹</button><strong>${calY} 年 ${calM+1} 月</strong><button type="button" data-cnav="1" aria-label="下個月" ${calY>T.getFullYear()||(calY===T.getFullYear()&&calM>=T.getMonth())?'disabled':''}>›</button></div>`;
+      h+='<div class="calWk">'+['一','二','三','四','五','六','日'].map(x=>`<span>${x}</span>`).join('')+'</div><div class="calGrid'+(view==='week'?' wk':'')+'">';
+      const has=new Set(logs.map(x=>x.day));
+      const lead=(new Date(calY,calM,1).getDay()+6)%7, n=new Date(calY,calM+1,0).getDate();
+      for(let i=0;i<lead;i++)h+='<button type="button" class="dim" tabindex="-1" aria-hidden="true"></button>';
+      for(let i=1;i<=n;i++){const k=dkey(new Date(calY,calM,i));
+        if(view==='week'){const w=weekStart(k);
+          h+=`<button type="button" data-pick="${w}" data-w="${w}" class="${[w===weekStart(day)&&'wsel',k===today&&'td',i===1&&'first',i===n&&'last'].filter(Boolean).join(' ')}" ${w>today?'disabled':''} aria-label="選擇 ${calM+1}月${i}日 這一週">${i}</button>`}
+        else h+=`<button type="button" data-pick="${k}" class="${[k===day&&'sel',k===today&&'td',has.has(k)&&'has'].filter(Boolean).join(' ')}" ${k>today?'disabled':''} aria-label="${calM+1}月${i}日">${i}</button>`}
+      h+='</div>';
+  }
+  $('calPop').innerHTML=h;
+}
+$('dateLabel').onclick=e=>{e.stopPropagation();$('calPop').hidden?openCal():closeCal()};
+$('calPop').addEventListener('click',e=>{
+  e.stopPropagation();
+  const nv=e.target.closest('[data-cnav]');
+  if(nv){const n=+nv.dataset.cnav;if(view==='month')calY+=n/12;else{const d=new Date(calY,calM+n,1);calY=d.getFullYear();calM=d.getMonth()}renderCal();return}
+  const pk=e.target.closest('[data-pick]');
+  if(pk&&!pk.disabled){const t=dkey(new Date());day=pk.dataset.pick>t?t:pk.dataset.pick;closeCal();render()}
+});
+document.addEventListener('click',e=>{if(!$('calPop').hidden&&!e.target.closest('#calPop'))closeCal()});
+$('calPop').addEventListener('pointerover',e=>{
+  if(view!=='week')return;const b=e.target.closest('[data-w]');
+  for(const x of $('calPop').querySelectorAll('.hov'))x.classList.remove('hov');
+  if(b&&!b.disabled)for(const x of $('calPop').querySelectorAll(`[data-w="${b.dataset.w}"]`))x.classList.add('hov');
+});
+$('calPop').addEventListener('pointerleave',()=>{for(const x of $('calPop').querySelectorAll('.hov'))x.classList.remove('hov')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('calPop').hidden)closeCal()});
+$('tabs').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==view){closeCal();view=v;if(v==='day'){const t=dkey(new Date());const{a,b}=periodDays();if(a<=t&&t<=b)day=t}render()}};
 const goDay=li=>{if(li){view='day';day=li.dataset.day;render();window.scrollTo({top:0})}};
 $('pList').onclick=e=>goDay(e.target.closest('[data-day]'));
 $('pList').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goDay(e.target.closest('[data-day]'))}};
@@ -1192,7 +1281,7 @@ let oKind='飼料',sKind='飼料';
 const defKind=m=>m==='正餐'?'飼料':'';
 function openOpen(o){
   oEditing=o||null;oMeal=o?o.meal:'正餐';oKind=o?(o.kind||''):defKind(oMeal);paintKind('o',oMeal,oKind);
-  $('oBrand').value=o?o.brand:'';$('oProduct').value=o?o.product:'';$('oFlavor').value=o&&o.flavor||'';$('oDate').value=o?o.date:dkey(new Date());
+  $('oBrand').value=o?o.brand:'';$('oProduct').value=o?o.product:'';$('oFlavor').value=o&&o.flavor||'';$('oDate').value=o?o.date:day;
   oStore=o&&(o.store==='冷藏'||o.store==='冷凍')?o.store:'常溫';setSeg('oStoreSeg',oStore);
   setSeg('oMealSeg',oMeal);oLists();
   $('openOv').classList.add('on');setTimeout(()=>$('oBrand').focus(),50);
@@ -1300,7 +1389,7 @@ $('stockList').onclick=e=>{
     const snap=stock.map(y=>({...y})),openId=uid();
     const left=(+x.qty||0)-1;
     stock=left>0?stock.map(y=>y.id===x.id?{...y,qty:left}:y):stock.filter(y=>y.id!==x.id);
-    opens=liveOpens().concat([{id:openId,meal:x.meal,kind:x.kind||'',store:x.store==='冷凍'?'冷凍':'常溫',brand:x.brand,product:x.product,flavor:x.flavor||'',date:dkey(new Date())}]);
+    opens=opens.concat([{id:openId,meal:x.meal,kind:x.kind||'',store:x.store==='冷凍'?'冷凍':'常溫',brand:x.brand,product:x.product,flavor:x.flavor||'',date:dkey(new Date())}]);
     putStock();putOpens();
     lastUndo=()=>{stock=snap;opens=opens.filter(o=>o.id!==openId);putStock();putOpens()};
     flash('已開封一'+(x.unit||'包')+(left>0?'，庫存剩 '+left:'，庫存已用完'),true);
