@@ -294,8 +294,8 @@ h2{font-size:17px;margin-bottom:12px}
       <div class="seg" id="kindSeg">
         <button type="button" data-v="飼料">飼料</button>
         <button type="button" data-v="鮮食">鮮食</button>
-        <button type="button" data-v="罐頭">罐頭</button>
         <button type="button" data-v="副食">副食</button>
+        <button type="button" data-v="罐頭">罐頭</button>
       </div>
     </div>
     <div class="fld foodOnly"><span class="l">常用</span>
@@ -379,6 +379,7 @@ h2{font-size:17px;margin-bottom:12px}
         <button type="button" data-v="藥品">藥品</button>
       </div>
     </div>
+    <div class="fld" id="oKindFld"><span class="l">種類</span><div class="seg" id="oKindSeg"></div></div>
     <datalist id="oBrandList"></datalist><datalist id="oProductList"></datalist>
     <div class="row2">
       <div class="fld"><label for="oBrand">品牌</label><input id="oBrand" type="text" maxlength="40" list="oBrandList" autocomplete="off"></div>
@@ -407,6 +408,7 @@ h2{font-size:17px;margin-bottom:12px}
         <button type="button" data-v="藥品">藥品</button>
       </div>
     </div>
+    <div class="fld" id="sKindFld"><span class="l">種類</span><div class="seg" id="sKindSeg"></div></div>
     <datalist id="sBrandList"></datalist><datalist id="sProductList"></datalist>
     <div class="row2">
       <div class="fld"><label for="sBrand">品牌</label><input id="sBrand" type="text" maxlength="40" list="sBrandList" autocomplete="off"></div>
@@ -489,7 +491,7 @@ h2{font-size:17px;margin-bottom:12px}
         <button type="button" class="ghost" id="exportBtn">匯出資料</button>
         <label class="ghost fileBtn">匯入資料<input type="file" id="importFile" accept=".json,application/json" hidden></label>
       </div>
-      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 09:56</p>
+      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 10:08</p>
     </div>
   </form>
 </div>
@@ -711,9 +713,10 @@ function setSync(t){$('sync').textContent=t}
 /* ---------- render ---------- */
 const unitOf=x=>x.type==='water'?'ml':x.type==='poop'?'':(x.unit||'g');
 const mealOf=x=>x.meal||(x.kind==='零食'?'零食':'正餐');
-const KINDS={正餐:['飼料','鮮食','罐頭','副食'],零食:['啃咬','嗅聞']};
+const KINDS={正餐:['飼料','鮮食','副食','罐頭'],零食:['啃咬','嗅聞']};
 const kindOf=x=>{const k=x.kind||'';if(mealOf(x)==='零食')return KINDS.零食.includes(k)?k:'';return k==='乾飼料'?'飼料':k==='濕食'?'罐頭':k};
-const sum=(d,t)=>logs.filter(x=>x.day===d&&x.type===t&&(t==='water'||unitOf(x)==='g')).reduce((a,x)=>a+(+x.amount||0),0);
+const itemsOf=x=>Array.isArray(x.foods)&&x.foods.length>1?x.foods.map(i=>({...i,unit:i.unit||(mealOf(x)==='正餐'?'g':unitOf(x))})):[{amount:+x.amount||0,unit:unitOf(x)}];
+const sum=(d,t)=>logs.filter(x=>x.day===d&&x.type===t).reduce((a,x)=>t==='water'?a+(+x.amount||0):a+itemsOf(x).filter(i=>i.unit==='g').reduce((b,i)=>b+(+i.amount||0),0),0);
 const fmt=n=>Math.round(n*10)/10;
 const mIcon=(m=>m==='零食'?'🦴':m==='保健品'?'💪':m==='藥品'?'💊':'🥣');
 const doneTxt=o=>{const d=new Date(o.doneAt);const left=Math.max(1,Math.ceil((o.doneAt+3*864e5-Date.now())/864e5));return (d.getMonth()+1)+'/'+d.getDate()+' 吃完・'+left+' 天後移除'};
@@ -780,7 +783,7 @@ function render(){
   $('waterBar').style.width=(wg?Math.min(100,wt/wg*100):0)+'%';
   const items=logs.filter(x=>x.day===day).sort((a,b)=>a.ts-b.ts);
   const mc=items.filter(x=>x.type==='food'&&mealOf(x)==='正餐').length, wc=items.filter(x=>x.type==='water').length;
-  const cnt=(meal,us)=>us.map(u=>{const n=items.filter(x=>x.type==='food'&&mealOf(x)===meal&&unitOf(x)===u).reduce((a,x)=>a+(+x.amount||0),0);return n?fmt(n)+' '+u:''}).filter(Boolean);
+  const cnt=(meal,us)=>us.map(u=>{const n=items.filter(x=>x.type==='food'&&mealOf(x)===meal).reduce((a,x)=>a+itemsOf(x).filter(i=>i.unit===u).reduce((b,i)=>b+(+i.amount||0),0),0);return n?fmt(n)+' '+u:''}).filter(Boolean);
   const pcs=cnt('零食',['根','片']), sup=cnt('保健品',['顆','匙']);
   const nS=items.reduce((a,x)=>a+((x.supps||[]).length),0), nM=items.reduce((a,x)=>a+((x.meds||[]).length),0);
   $('foodMeta').textContent=[fg&&'目標 '+fg+' g（'+Math.round(ft/fg*100)+'%）',mc&&'正餐 '+mc+' 餐',pcs.length&&'零食 '+pcs.join('、'),sup.length&&'保健品 '+sup.join('、'),nS&&'保健品 '+nS+' 項',nM&&'藥品 '+nM+' 項'].filter(Boolean).join('・');
@@ -816,7 +819,7 @@ function render(){
   const soon=ss.filter(x=>{const i=expInfo(x.exp);return i.n!=null&&i.n<=30}).length;
   $('stockCnt').textContent=ss.length?ss.length+' 項'+(soon?'・'+soon+' 項快到期':''):'';
   $('stockList').innerHTML=ss.length?ss.map(x=>{const i=expInfo(x.exp);return `<li><div class="dot food">${mIcon(x.meal)}</div>
-      <div><div class="what">${esc([x.brand,x.product].filter(Boolean).join(' ')||'未命名')}${x.store==='冷凍'?' <span title="冷凍" aria-label="冷凍">🧊</span>':''}　<span class="q">${esc(x.qty)} ${esc(x.unit||'包')}</span></div>
+      <div><div class="what">${esc([x.kind,[x.brand,x.product].filter(Boolean).join(' ')].filter(Boolean).join('・')||'未命名')}${x.store==='冷凍'?' <span title="冷凍" aria-label="冷凍">🧊</span>':''}　<span class="q">${esc(x.qty)} ${esc(x.unit||'包')}</span></div>
       <div class="note ${i.c}">${esc(i.t)}</div>${x.note?`<div class="note">${esc(x.note)}</div>`:''}</div>
       <div class="act"><button class="txt" data-sopen="${esc(x.id)}" title="拿一${esc(x.unit||'包')}出來開封">開封</button><button data-sedit="${esc(x.id)}" aria-label="編輯" title="編輯">✏️</button><button data-sdel="${esc(x.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`}).join('')
     :`<li class="empty" style="display:block">還沒有庫存紀錄</li>`;
@@ -825,7 +828,7 @@ function render(){
   const act=os.filter(o=>!o.doneAt).length;
   $('openCnt').textContent=act?act+' 包':'';
   $('openList').innerHTML=os.length?os.map(o=>`<li class="${o.doneAt?'done':''}"><div class="dot food">${mIcon(o.meal)}</div>
-      <div><div class="what">${esc([o.brand,o.product].filter(Boolean).join(' ')||'未命名')}${o.store==='冷藏'?' <span title="冷藏" aria-label="冷藏">❄️</span>':o.store==='冷凍'?' <span title="冷凍" aria-label="冷凍">🧊</span>':''}</div><div class="note">${esc(o.doneAt?doneTxt(o):openTxt(o.date))}</div></div>
+      <div><div class="what">${esc([o.kind,[o.brand,o.product].filter(Boolean).join(' ')].filter(Boolean).join('・')||'未命名')}${o.store==='冷藏'?' <span title="冷藏" aria-label="冷藏">❄️</span>':o.store==='冷凍'?' <span title="冷凍" aria-label="冷凍">🧊</span>':''}</div><div class="note">${esc(o.doneAt?doneTxt(o):openTxt(o.date))}</div></div>
       <div class="act"><button data-odone="${esc(o.id)}" aria-label="${o.doneAt?'取消吃完':'吃完了'}" title="${o.doneAt?'取消吃完':'吃完了'}">✅</button><button data-oedit="${esc(o.id)}" aria-label="編輯" title="編輯">✏️</button><button data-odel="${esc(o.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`).join('')
     :`<li class="empty" style="display:block">還沒有開封紀錄</li>`;
 
@@ -834,7 +837,7 @@ function render(){
     const f=x.type==='food', pp=x.type==='poop';
     return `<li><div class="dot ${f?'food':'water'}">${pp?'💩':f?mIcon(mealOf(x)):'💧'}</div>
       <div class="rw"><span class="what">${pad(t.getHours())}:${pad(t.getMinutes())}</span><span class="what">${pp?esc([x.pslot,x.state,x.color].filter(Boolean).join('・')||'Poop'):x.type==='water'&&x.start==null&&x.fill!=null?'裝水':esc(fmt(+x.amount||0))+' '+esc(unitOf(x))}</span>
-      <div class="rest">${f&&Array.isArray(x.foods)&&x.foods.length>1?`<em>${esc(x.slot||'')}</em>${x.foods.map(i=>`<div class="note">${esc([i.kind,[i.brand,i.product].filter(Boolean).join(' ')].filter(Boolean).join('・')+'　'+fmt(i.amount)+' g')}</div>`).join('')}`
+      <div class="rest">${f&&Array.isArray(x.foods)&&x.foods.length>1?`<em>${esc(x.slot||'')}</em>${x.foods.map(i=>`<div class="note">${esc([i.kind,[i.brand,i.product].filter(Boolean).join(' ')].filter(Boolean).join('・')+'　'+fmt(i.amount)+' '+(i.unit||'g'))}</div>`).join('')}`
         :f?`<em>${esc([x.slot,kindOf(x),[x.brand,x.product].filter(Boolean).join(' ')].filter(Boolean).join('・'))}</em>`
         :x.type==='water'&&(x.left!=null||x.fill!=null)?`<em>${esc([x.left!=null?'剩 '+fmt(x.left)+' g':'',x.fill!=null?'裝 '+fmt(x.fill)+' g':''].filter(Boolean).join(' → '))}</em>`:''}
       ${(x.supps&&x.supps.length)||(x.meds&&x.meds.length)?`<div class="note">${esc([...(x.supps||[]).map(i=>'💪 '+i.name+' '+fmt(i.qty)+' 顆'),...(x.meds||[]).map(i=>'💊 '+i.name+' '+fmt(i.qty)+' 顆')].join('、'))}</div>`:''}
@@ -857,10 +860,11 @@ function paintForm(){
   const wt=form.type==='water';
   $('amtFld').style.display=pp||wt?'none':'';
   for(const el of document.querySelectorAll('.waterOnly'))el.style.display=wt?'':'none';
-  $('moreFoodFld').style.display=f&&form.meal==='正餐'?'':'none';
+  $('moreFoodFld').style.display=f&&(form.meal==='正餐'||form.meal==='零食')?'':'none';
+  $('addFoodRow').textContent=form.meal==='零食'?'＋ 再加一項零食':'＋ 再加一項食物';
   if(wt)paintWater();
   setSeg('poopSeg',form.state);setSeg('pSlotSeg',form.pslot);setSeg('pColorSeg',form.color);
-  const UNITS={零食:['根','片'],保健品:['顆','匙']};
+  const UNITS={零食:['根','片','g'],保健品:['顆','匙']};
   const opts=f?UNITS[form.meal]:null;
   const snack=!!opts;
   form.unit=!f?'ml':opts?(opts.includes(form.unit)?form.unit:opts[0]):'g';
@@ -895,6 +899,7 @@ function openEntry(type,e){
   $('brand').value=e?(fs?fs[0].brand:e.brand)||'':'';
   $('product').value=e?(fs?fs[0].product:e.product)||'':'';
   if(fs&&fs[0].kind)form.kind=fs[0].kind;
+  if(fs&&fs[0].unit&&e.type==='food'&&mealOf(e)==='零食')form.unit=fs[0].unit;
   $('foodRows').innerHTML='';
   if(fs)fs.slice(1).forEach(it=>foodRow(it));
   if(form.type==='water'){
@@ -906,7 +911,7 @@ function openEntry(type,e){
   $('note').value=e?e.note||'':'';
   setX('supp',e&&e.supps);setX('med',e&&e.meds);
   $('eDate').value=dkey(base);
-  $('eTime').value=pad(base.getHours())+':'+pad(base.getMinutes());
+  $('eTime').value=!e&&form.type==='water'?'20:10':pad(base.getHours())+':'+pad(base.getMinutes());
   paintForm();
   $('entryOv').classList.add('on');
   setTimeout(()=>$(form.type==='water'?($('wStart').value?'wLeft':'wFill'):'amt').focus(),50);
@@ -914,31 +919,38 @@ function openEntry(type,e){
 const close=id=>$(id).classList.remove('on');
 
 /* 多項食物 */
-const FK=['飼料','鮮食','罐頭','副食'];
+const FK=KINDS.正餐;
 function foodRow(it){
   const r=document.createElement('div');r.className='frow';
-  const k=(it&&it.kind)||'鮮食';
-  r.innerHTML=`<div class="fh"><span>食物</span><button type="button" class="fdel" aria-label="移除這項">×</button></div>
-    <div class="seg fk">${FK.map(v=>`<button type="button" data-v="${v}" aria-pressed="${v===k}">${v}</button>`).join('')}</div>
+  const snack=form.meal==='零食';r.dataset.meal=form.meal;
+  const KL=snack?KINDS.零食:FK;
+  const k=it?(it.kind||''):(snack?'':'鮮食');
+  const UL=snack?['根','片','g']:['g'];
+  const u=it&&it.unit&&UL.includes(it.unit)?it.unit:(snack?(form.unit||'根'):'g');
+  r.innerHTML=`<div class="fh"><span>${snack?'零食':'食物'}</span><button type="button" class="fdel" aria-label="移除這項">×</button></div>
+    <div class="seg fk${snack?' opt':''}">${KL.map(v=>`<button type="button" data-v="${v}" aria-pressed="${v===k}">${v}</button>`).join('')}</div>
     <div class="two"><input class="fb" type="text" maxlength="40" placeholder="品牌" list="brandList" autocomplete="off"><input class="fp" type="text" maxlength="60" placeholder="品名" list="productList" autocomplete="off"></div>
-    <div class="amtRow"><input class="fa" type="number" inputmode="decimal" min="0" step="any" placeholder="份量"><span>g</span></div>`;
+    <div class="amtRow"><input class="fa" type="number" inputmode="decimal" min="0" step="any" placeholder="份量">${snack?`<div class="seg fu">${UL.map(v=>`<button type="button" data-v="${v}" aria-pressed="${v===u}">${v}</button>`).join('')}</div>`:'<span>g</span>'}</div>`;
   r.querySelector('.fb').value=it&&it.brand||'';r.querySelector('.fp').value=it&&it.product||'';r.querySelector('.fa').value=it&&it.amount||'';
   $('foodRows').appendChild(r);return r;
 }
 $('addFoodRow').onclick=()=>{foodRow().querySelector('.fp').focus()};
 $('foodRows').addEventListener('click',e=>{
   if(e.target.closest('.fdel')){e.target.closest('.frow').remove();return}
-  const b=e.target.closest('.fk button');if(b){for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b)}
+  const b=e.target.closest('.fk button');
+  if(b){const opt=b.parentNode.classList.contains('opt'),on=b.getAttribute('aria-pressed')==='true';for(const x of b.parentNode.children)x.setAttribute('aria-pressed',x===b&&!(opt&&on))}
+  const ub=e.target.closest('.fu button');if(ub){for(const x of ub.parentNode.children)x.setAttribute('aria-pressed',x===ub)}
 });
 $('foodRows').addEventListener('input',e=>{
   if(!e.target.classList.contains('fp'))return;
   const r=e.target.closest('.frow'),v=e.target.value.trim(),fb=r.querySelector('.fb');if(!v)return;
-  const h=combos().filter(c=>c.meal==='正餐'&&c.product===v&&c.brand);
+  const ml=r.dataset.meal||'正餐';
+  const h=combos().filter(c=>c.meal===ml&&c.product===v&&c.brand);
   if(h.length&&!h.some(c=>c.brand===fb.value.trim()))fb.value=h[0].brand;
-  const c=h[0]||combos().find(c=>c.meal==='正餐'&&c.product===v);
+  const c=h[0]||combos().find(c=>c.meal===ml&&c.product===v);
   if(c&&c.kind)for(const x of r.querySelectorAll('.fk button'))x.setAttribute('aria-pressed',x.dataset.v===c.kind);
 });
-function getFoodRows(){return [...$('foodRows').children].map(r=>({kind:(r.querySelector('.fk [aria-pressed=true]')||{}).dataset?.v||'',brand:r.querySelector('.fb').value.trim(),product:r.querySelector('.fp').value.trim(),amount:parseFloat(r.querySelector('.fa').value)||0})).filter(i=>i.amount>0||i.brand||i.product)}
+function getFoodRows(){return [...$('foodRows').children].map(r=>({kind:(r.querySelector('.fk [aria-pressed=true]')||{}).dataset?.v||'',brand:r.querySelector('.fb').value.trim(),product:r.querySelector('.fp').value.trim(),amount:parseFloat(r.querySelector('.fa').value)||0,unit:(r.querySelector('.fu [aria-pressed=true]')||{}).dataset?.v||'g'})).filter(i=>i.amount>0||i.brand||i.product)}
 
 /* 喝水：用重量差計算 */
 function lastFill(beforeTs,exId){
@@ -959,7 +971,7 @@ function combos(){
   for(const o of liveOpens().filter(o=>!o.doneAt)){
     if(!(o.brand||o.product))continue;
     const k=o.meal+'|'+(o.brand||'')+'|'+(o.product||'');
-    if(!m.has(k))m.set(k,{meal:o.meal,kind:'',brand:o.brand||'',product:o.product||'',n:0});
+    if(!m.has(k))m.set(k,{meal:o.meal,kind:o.kind||'',brand:o.brand||'',product:o.product||'',n:0});
   }
   const flat=[];
   for(const x of [...logs].sort((a,b)=>b.ts-a.ts)){
@@ -1020,8 +1032,9 @@ $('product').addEventListener('input',()=>{
 
 $('addFood').onclick=()=>openEntry('food');
 $('addWater').onclick=()=>openEntry('water');
-$('mealSeg').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==form.meal){form.meal=v;$('brand').value='';$('product').value='';paintForm()}};
-$('pSlotSeg').onclick=e=>{const v=e.target.dataset.v;if(v){form.pslot=v;setSeg('pSlotSeg',v)}};
+$('mealSeg').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==form.meal){form.meal=v;form.unit=v==='零食'?'根':'g';$('brand').value='';$('product').value='';$('foodRows').innerHTML='';paintForm()}};
+const PTIME={起床:'06:45',下午:'18:30',睡前:'21:30'};
+$('pSlotSeg').onclick=e=>{const v=e.target.dataset.v;if(v){form.pslot=v;setSeg('pSlotSeg',v);$('eTime').value=PTIME[v]}};
 $('poopSeg').onclick=e=>{const v=e.target.dataset.v;if(v){form.state=v;setSeg('poopSeg',v)}};
 $('pColorSeg').onclick=e=>{const v=e.target.dataset.v;if(v){form.color=v;setSeg('pColorSeg',v)}};
 $('addPoop').onclick=()=>openEntry('poop');
@@ -1034,9 +1047,9 @@ $('presets').onclick=e=>{const p=e.target.dataset.p;if(p)$('amt').value=p};
 $('cancelEntry').onclick=()=>close('entryOv');
 $('entryForm').addEventListener('submit',ev=>{
   ev.preventDefault();
-  const pp=form.type==='poop', wt=form.type==='water', main=form.type==='food'&&form.meal==='正餐';
+  const pp=form.type==='poop', wt=form.type==='water', main=form.type==='food'&&(form.meal==='正餐'||form.meal==='零食');
   let amt=pp?0:parseFloat($('amt').value);
-  let wExtra={}, foods=null;
+  let wExtra={}, foods=null, multiUnit=null;
   if(wt){
     const st=parseFloat($('wStart').value),lf=parseFloat($('wLeft').value),fl=parseFloat($('wFill').value);
     if(isNaN(fl)&&isNaN(lf)){$('wFill').focus();return}
@@ -1047,9 +1060,11 @@ $('entryForm').addEventListener('submit',ev=>{
   }else if(main){
     const more=getFoodRows();
     if(more.length){
-      const first={kind:form.kind,brand:$('brand').value.trim(),product:$('product').value.trim(),amount:parseFloat($('amt').value)||0};
+      const first={kind:form.kind,brand:$('brand').value.trim(),product:$('product').value.trim(),amount:parseFloat($('amt').value)||0,unit:form.meal==='零食'?form.unit:'g'};
       foods=[first,...more].filter(i=>i.amount>0||i.brand||i.product);
-      amt=foods.reduce((a,i)=>a+i.amount,0);
+      const us=[...new Set(foods.map(i=>i.unit))];
+      amt=us.length===1?foods.reduce((a,i)=>a+i.amount,0):foods.reduce((a,i)=>a+(i.amount>0?1:0),0);
+      multiUnit=us.length===1?us[0]:'項';
     }
     if(!(amt>0)){$('amt').focus();return}
   }else if(!pp&&!(amt>0)){$('amt').focus();return}
@@ -1057,7 +1072,7 @@ $('entryForm').addEventListener('submit',ev=>{
   const dt=new Date(y,m-1,d,h,mi);
   const f=form.type==='food';
   const e={id:editing?editing.id:uid(),type:form.type,amount:amt,meal:f?form.meal:'',kind:f&&KINDS[form.meal]?form.kind:'',slot:f&&form.meal==='正餐'?form.slot:'',supps:f&&form.meal==='正餐'?getX('supp'):[],meds:f&&form.meal==='正餐'?getX('med'):[],brand:f?$('brand').value.trim():'',product:f?$('product').value.trim():'',unit:pp?'':f?form.unit:'ml',state:pp?form.state:'',pslot:pp?form.pslot:'',color:pp?form.color:'',note:$('note').value.trim(),ts:dt.getTime(),day:dkey(dt),...wExtra,...(foods&&foods.length>1?{foods}:{})};
-  if(foods&&foods.length>1){e.kind=foods[0].kind;e.brand=foods[0].brand;e.product=foods[0].product}
+  if(foods&&foods.length>1){e.kind=foods[0].kind;e.brand=foods[0].brand;e.product=foods[0].product;e.unit=multiUnit}
   close('entryOv');
   day=e.day;
   putLog(e);
@@ -1122,8 +1137,15 @@ function oLists(){
   $('oBrandList').innerHTML=u(c.map(x=>x.brand)).map(v=>`<option value="${esc(v)}">`).join('');
   $('oProductList').innerHTML=u(c.filter(x=>!b||x.brand===b).map(x=>x.product)).map(v=>`<option value="${esc(v)}">`).join('');
 }
+function paintKind(pre,meal,kind){
+  const KL=KINDS[meal];$(pre+'KindFld').style.display=KL?'':'none';
+  $(pre+'KindSeg').innerHTML=KL?KL.map(v=>`<button type="button" data-v="${v}" aria-pressed="${v===kind}">${v}</button>`).join(''):'';
+}
+function kindClick(pre,meal,cur,v){return meal==='零食'&&cur===v?'':v}
+let oKind='飼料',sKind='飼料';
+const defKind=m=>m==='正餐'?'飼料':'';
 function openOpen(o){
-  oEditing=o||null;oMeal=o?o.meal:'正餐';
+  oEditing=o||null;oMeal=o?o.meal:'正餐';oKind=o?(o.kind||''):defKind(oMeal);paintKind('o',oMeal,oKind);
   $('oBrand').value=o?o.brand:'';$('oProduct').value=o?o.product:'';$('oDate').value=o?o.date:dkey(new Date());
   oStore=o&&(o.store==='冷藏'||o.store==='冷凍')?o.store:'常溫';setSeg('oStoreSeg',oStore);
   setSeg('oMealSeg',oMeal);oLists();
@@ -1132,7 +1154,8 @@ function openOpen(o){
 $('addOpen').onclick=e=>{e.preventDefault();e.stopPropagation();openOpen()};
 try{if(localStorage.getItem('parktick-opens')==='closed')$('opensBox').open=false}catch(e){}
 $('opensBox').addEventListener('toggle',()=>{try{localStorage.setItem('parktick-opens',$('opensBox').open?'open':'closed')}catch(e){}});
-$('oMealSeg').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==oMeal){oMeal=v;$('oBrand').value='';$('oProduct').value='';setSeg('oMealSeg',v);oLists()}};
+$('oKindSeg').onclick=e=>{const v=e.target.dataset.v;if(v){oKind=kindClick('o',oMeal,oKind,v);paintKind('o',oMeal,oKind)}};
+$('oMealSeg').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==oMeal){oMeal=v;oKind=defKind(v);paintKind('o',v,oKind);$('oBrand').value='';$('oProduct').value='';setSeg('oMealSeg',v);oLists()}};
 $('oStoreSeg').onclick=e=>{const v=e.target.dataset.v;if(v){oStore=v;setSeg('oStoreSeg',v)}};
 $('oBrand').addEventListener('input',oLists);
 $('oProduct').addEventListener('input',()=>{
@@ -1143,7 +1166,7 @@ $('oProduct').addEventListener('input',()=>{
 $('cancelOpen').onclick=()=>close('openOv');
 $('openForm').addEventListener('submit',ev=>{
   ev.preventDefault();
-  const o={...(oEditing&&oEditing.doneAt?{doneAt:oEditing.doneAt}:{}),id:oEditing?oEditing.id:uid(),meal:oMeal,store:oStore,brand:$('oBrand').value.trim(),product:$('oProduct').value.trim(),date:$('oDate').value};
+  const o={...(oEditing&&oEditing.doneAt?{doneAt:oEditing.doneAt}:{}),id:oEditing?oEditing.id:uid(),meal:oMeal,kind:KINDS[oMeal]?oKind:'',store:oStore,brand:$('oBrand').value.trim(),product:$('oProduct').value.trim(),date:$('oDate').value};
   if(!o.brand&&!o.product){$('oBrand').focus();return}
   const i=opens.findIndex(x=>x.id===o.id);if(i>=0)opens[i]=o;else opens.push(o);
   close('openOv');putOpens();flash(oEditing?'已更新':'已新增開封紀錄');oEditing=null;
@@ -1189,7 +1212,7 @@ $('sLifeSeg').onclick=e=>{const v=e.target.dataset.v;if(v){sLifeUnit=v;setSeg('s
 let sStore='常溫';
 $('sStoreSeg').onclick=e=>{const v=e.target.dataset.v;if(v){sStore=v;setSeg('sStoreSeg',v)}};
 function openStock(x){
-  sEditing=x||null;sMeal=x?x.meal:'正餐';sUnit=x?x.unit||'包':'包';
+  sEditing=x||null;sMeal=x?x.meal:'正餐';sUnit=x?x.unit||'包':'包';sKind=x?(x.kind||''):defKind(sMeal);paintKind('s',sMeal,sKind);
   sStore=x&&x.store==='冷凍'?'冷凍':'常溫';setSeg('sStoreSeg',sStore);
   $('sMfg').value=x&&x.mfg||'';$('sLife').value=x&&x.life||'';sLifeUnit=x&&x.lifeUnit||'m';setSeg('sLifeSeg',sLifeUnit);
   setExpMode(x&&x.mfg&&x.life?'calc':'date');
@@ -1200,7 +1223,8 @@ function openStock(x){
 $('addStock').onclick=e=>{e.preventDefault();e.stopPropagation();openStock()};
 try{if(localStorage.getItem('parktick-stock')==='closed')$('stockBox').open=false}catch(e){}
 $('stockBox').addEventListener('toggle',()=>{try{localStorage.setItem('parktick-stock',$('stockBox').open?'open':'closed')}catch(e){}});
-$('sMealSeg').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==sMeal){sMeal=v;$('sBrand').value='';$('sProduct').value='';setSeg('sMealSeg',v);sLists()}};
+$('sKindSeg').onclick=e=>{const v=e.target.dataset.v;if(v){sKind=kindClick('s',sMeal,sKind,v);paintKind('s',sMeal,sKind)}};
+$('sMealSeg').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==sMeal){sMeal=v;sKind=defKind(v);paintKind('s',v,sKind);$('sBrand').value='';$('sProduct').value='';setSeg('sMealSeg',v);sLists()}};
 $('sUnitSeg').onclick=e=>{const v=e.target.dataset.v;if(v){sUnit=v;setSeg('sUnitSeg',v)}};
 $('sBrand').addEventListener('input',sLists);
 $('sProduct').addEventListener('input',()=>{
@@ -1212,7 +1236,7 @@ $('cancelStock').onclick=()=>close('stOv');
 $('stForm').addEventListener('submit',ev=>{
   ev.preventDefault();
   const q=parseInt($('sQty').value,10);
-  const x={id:sEditing?sEditing.id:uid(),meal:sMeal,brand:$('sBrand').value.trim(),product:$('sProduct').value.trim(),qty:isNaN(q)?0:q,unit:sUnit,store:sStore,exp:sExpMode==='calc'?calcExp():$('sExp').value,...(sExpMode==='calc'&&calcExp()?{mfg:$('sMfg').value,life:parseInt($('sLife').value,10),lifeUnit:sLifeUnit}:{}),note:$('sNote').value.trim()};
+  const x={id:sEditing?sEditing.id:uid(),meal:sMeal,kind:KINDS[sMeal]?sKind:'',brand:$('sBrand').value.trim(),product:$('sProduct').value.trim(),qty:isNaN(q)?0:q,unit:sUnit,store:sStore,exp:sExpMode==='calc'?calcExp():$('sExp').value,...(sExpMode==='calc'&&calcExp()?{mfg:$('sMfg').value,life:parseInt($('sLife').value,10),lifeUnit:sLifeUnit}:{}),note:$('sNote').value.trim()};
   if(!x.brand&&!x.product){$('sBrand').focus();return}
   const i=stock.findIndex(y=>y.id===x.id);if(i>=0)stock[i]=x;else stock.push(x);
   close('stOv');putStock();flash(sEditing?'已更新':'已加入庫存');sEditing=null;
@@ -1230,7 +1254,7 @@ $('stockList').onclick=e=>{
     const snap=stock.map(y=>({...y})),openId=uid();
     const left=(+x.qty||0)-1;
     stock=left>0?stock.map(y=>y.id===x.id?{...y,qty:left}:y):stock.filter(y=>y.id!==x.id);
-    opens=liveOpens().concat([{id:openId,meal:x.meal,store:x.store==='冷凍'?'冷凍':'常溫',brand:x.brand,product:x.product,date:dkey(new Date())}]);
+    opens=liveOpens().concat([{id:openId,meal:x.meal,kind:x.kind||'',store:x.store==='冷凍'?'冷凍':'常溫',brand:x.brand,product:x.product,date:dkey(new Date())}]);
     putStock();putOpens();
     lastUndo=()=>{stock=snap;opens=opens.filter(o=>o.id!==openId);putStock();putOpens()};
     flash('已開封一'+(x.unit||'包')+(left>0?'，庫存剩 '+left:'，庫存已用完'),true);
