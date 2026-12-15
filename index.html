@@ -604,7 +604,7 @@ h2{font-size:17px;margin-bottom:12px}
         <button type="button" class="ghost" id="exportBtn">匯出資料</button>
         <label class="ghost fileBtn">匯入資料<input type="file" id="importFile" accept=".json,application/json" hidden></label>
       </div>
-      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 15:58:40</p>
+      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 16:45:29</p>
     </div>
   </form>
 </div>
@@ -1168,20 +1168,21 @@ function combos(){
   for(const o of liveOpens().filter(o=>!o.doneAt)){
     if(!(o.brand||o.product))continue;
     const k=o.meal+'|'+(o.brand||'')+'|'+(o.product||'');
-    if(!m.has(k))m.set(k,{meal:o.meal,kind:o.kind||'',brand:o.brand||'',product:o.product||'',n:0});
+    if(!m.has(k))m.set(k,{meal:o.meal,kind:o.kind||'',brand:o.brand||'',product:o.product||'',n:0,last:Date.now()});
   }
   const flat=[];
   for(const x of [...logs].sort((a,b)=>b.ts-a.ts)){
     if(x.type!=='food')continue;
     if(Array.isArray(x.foods)&&x.foods.length>1)for(const it of x.foods)flat.push({...it,meal:mealOf(x),type:'food'});
     else flat.push(x);
+    if(Array.isArray(x.foods)&&x.foods.length>1)for(let i=flat.length-x.foods.length;i<flat.length;i++)flat[i].ts=x.ts;
   }
   for(const x of flat){
     if(!(x.brand||x.product))continue;
     const k=mealOf(x)+'|'+(x.brand||'')+'|'+(x.product||'');
-    if(!m.has(k))m.set(k,{meal:mealOf(x),kind:kindOf(x),brand:x.brand||'',product:x.product||'',n:0});
+    if(!m.has(k))m.set(k,{meal:mealOf(x),kind:kindOf(x),brand:x.brand||'',product:x.product||'',n:0,last:0});
     else if(!m.get(k).kind)m.get(k).kind=kindOf(x);
-    m.get(k).n++;
+    m.get(k).n++;m.get(k).last=Math.max(m.get(k).last||0,x.ts||0);
   }
   return [...m.values()];
 }
@@ -1203,20 +1204,25 @@ $('favs').onclick=e=>{
 for(const id of['brand','product'])$(id).addEventListener('change',()=>paintFavs());
 for(const id of['brand','product'])$(id).addEventListener('input',()=>paintFavs());
 let recentList=[];
+/* 建議清單：欄位空白時只列 14 天內用過的（加上開封中、庫存裡的）；開始打字就搜尋全部紀錄 */
+const RECENT_MS=14*864e5;
+const isRecent=c=>(c.last||0)>=Date.now()-RECENT_MS;
+const optHTML=a=>[...new Set(a.filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
+function fillLists(pool,bEl,pEl,bList,pList){
+  const bv=bEl.value.trim(),pv=pEl.value.trim();
+  $(bList).innerHTML=optHTML(pool.filter(c=>bv||isRecent(c)).map(c=>c.brand));
+  $(pList).innerHTML=optHTML(pool.filter(c=>(!bv||c.brand===bv)&&(pv||isRecent(c))).map(c=>c.product));
+}
 function paintRecent(){
   const all=combos();
   const mine=all.filter(c=>c.meal===form.meal);
   recentList=mine.slice(0,6);
   const uniq=a=>[...new Set(a.filter(Boolean))];
-  $('brandList').innerHTML=uniq(mine.map(c=>c.brand)).map(v=>`<option value="${esc(v)}">`).join('');
   fillProducts();
 }
-function fillProducts(){
-  const b=$('brand').value.trim();
-  const ps=[...new Set(combos().filter(c=>c.meal===form.meal&&(!b||c.brand===b)).map(c=>c.product).filter(Boolean))];
-  $('productList').innerHTML=ps.map(v=>`<option value="${esc(v)}">`).join('');
-}
-$('brand').addEventListener('input',fillProducts);
+function fillProducts(bEl,pEl){fillLists(combos().filter(c=>c.meal===form.meal),bEl||$('brand'),pEl||$('product'),'brandList','productList')}
+for(const id of['brand','product'])for(const ev of['input','focus'])$(id).addEventListener(ev,()=>fillProducts());
+for(const ev of['input','focusin'])$('foodRows').addEventListener(ev,e=>{const r=e.target.closest('.frow');if(r&&(e.target.classList.contains('fb')||e.target.classList.contains('fp')))fillProducts(r.querySelector('.fb'),r.querySelector('.fp'))});
 $('product').addEventListener('input',()=>{
   const v=$('product').value.trim(), b=$('brand').value.trim();
   if(!v)return;
@@ -1400,10 +1406,8 @@ $('pList').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goD
 /* ---------- 開封 ---------- */
 let oEditing=null, oMeal='正餐', oStore='常溫';
 function oLists(){
-  const c=combos().filter(x=>x.meal===oMeal).concat(opens.filter(x=>x.meal===oMeal)), b=$('oBrand').value.trim();
-  const u=a=>[...new Set(a.filter(Boolean))];
-  $('oBrandList').innerHTML=u(c.map(x=>x.brand)).map(v=>`<option value="${esc(v)}">`).join('');
-  $('oProductList').innerHTML=u(c.filter(x=>!b||x.brand===b).map(x=>x.product)).map(v=>`<option value="${esc(v)}">`).join('');
+  const pool=combos().filter(x=>x.meal===oMeal).concat(opens.filter(x=>x.meal===oMeal).map(o=>({...o,last:o.doneAt||Date.now()})),stock.filter(x=>x.meal===oMeal).map(x=>({...x,last:Date.now()})));
+  fillLists(pool,$('oBrand'),$('oProduct'),'oBrandList','oProductList');
 }
 function paintFlavor(pre,meal){
   $(pre+'FlavorFld').style.display=meal==='零食'?'':'none';
@@ -1431,7 +1435,7 @@ $('opensBox').addEventListener('toggle',()=>{try{localStorage.setItem('parktick-
 $('oKindSeg').onclick=e=>{const v=e.target.dataset.v;if(v){oKind=kindClick('o',oMeal,oKind,v);paintKind('o',oMeal,oKind)}};
 $('oMealSeg').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==oMeal){oMeal=v;oKind=defKind(v);$('oFlavor').value='';paintKind('o',v,oKind);$('oBrand').value='';$('oProduct').value='';setSeg('oMealSeg',v);oLists()}};
 $('oStoreSeg').onclick=e=>{const v=e.target.dataset.v;if(v){oStore=v;setSeg('oStoreSeg',v)}};
-$('oBrand').addEventListener('input',oLists);
+for(const id of['oBrand','oProduct'])for(const ev of['input','focus'])$(id).addEventListener(ev,oLists);
 $('oProduct').addEventListener('input',()=>{
   const v=$('oProduct').value.trim();if(!v)return;
   const h=combos().filter(c=>c.meal===oMeal&&c.product===v&&c.brand);
@@ -1461,10 +1465,8 @@ $('sfWrap').addEventListener('click',e=>e.preventDefault());
 $('stockFilter').onclick=e=>{const b=e.target.closest('[data-sf]');if(!b)return;stockFilter=b.dataset.sf;try{localStorage.setItem('parktick-sfilter',stockFilter)}catch(err){}render()};
 let sEditing=null,sMeal='正餐',sUnit='包';
 function sLists(){
-  const c=combos().filter(x=>x.meal===sMeal).concat(stock.filter(x=>x.meal===sMeal)),b=$('sBrand').value.trim();
-  const u=a=>[...new Set(a.filter(Boolean))];
-  $('sBrandList').innerHTML=u(c.map(x=>x.brand)).map(v=>`<option value="${esc(v)}">`).join('');
-  $('sProductList').innerHTML=u(c.filter(x=>!b||x.brand===b).map(x=>x.product)).map(v=>`<option value="${esc(v)}">`).join('');
+  const pool=combos().filter(x=>x.meal===sMeal).concat(stock.filter(x=>x.meal===sMeal).map(x=>({...x,last:Date.now()})),opens.filter(x=>x.meal===sMeal).map(o=>({...o,last:o.doneAt||Date.now()})));
+  fillLists(pool,$('sBrand'),$('sProduct'),'sBrandList','sProductList');
 }
 let sExpMode='date';
 function calcExp(){
@@ -1503,7 +1505,7 @@ $('stockBox').addEventListener('toggle',()=>{try{localStorage.setItem('parktick-
 $('sKindSeg').onclick=e=>{const v=e.target.dataset.v;if(v){sKind=kindClick('s',sMeal,sKind,v);paintKind('s',sMeal,sKind)}};
 $('sMealSeg').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==sMeal){sMeal=v;sKind=defKind(v);$('sFlavor').value='';paintKind('s',v,sKind);$('sBrand').value='';$('sProduct').value='';setSeg('sMealSeg',v);sLists()}};
 $('sUnitSeg').onclick=e=>{const v=e.target.dataset.v;if(v){sUnit=v;setSeg('sUnitSeg',v)}};
-$('sBrand').addEventListener('input',sLists);
+for(const id of['sBrand','sProduct'])for(const ev of['input','focus'])$(id).addEventListener(ev,sLists);
 $('sProduct').addEventListener('input',()=>{
   const v=$('sProduct').value.trim();if(!v)return;
   const h=combos().concat(stock).filter(c=>c.meal===sMeal&&c.product===v&&c.brand);
