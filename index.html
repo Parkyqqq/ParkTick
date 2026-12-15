@@ -590,6 +590,20 @@ h2{font-size:17px;margin-bottom:12px}
         <button type="button" class="ghost" id="ghSyncNow">立即同步</button>
         <button type="button" class="ghost" id="ghDisconnect">中斷連線</button>
       </div>
+      <div id="linkSec" hidden>
+        <h3>讓其他裝置連線</h3>
+        <p class="tip" style="margin:0 0 10px">產生一個連結，在手機或家人的裝置上打開，就會自動完成同步設定。<b>連結裡含有 token，只能私下傳送。</b></p>
+        <div class="btns" style="justify-content:flex-start;flex-wrap:wrap"><button type="button" class="go" id="mkLink">產生設定連結</button></div>
+        <div id="linkOut" hidden>
+          <div class="qr" id="qrBox"></div>
+          <input id="linkTxt" type="text" readonly aria-label="設定連結" style="margin-top:10px;width:100%;font-size:13px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--sub)">
+          <div class="btns" style="justify-content:flex-start;flex-wrap:wrap;margin-top:10px">
+            <button type="button" class="ghost" id="copyLink">複製連結</button>
+            <button type="button" class="ghost" id="shareLink" hidden>分享…</button>
+          </div>
+          <p class="tip" id="linkNote" style="margin:6px 0 0">用手機相機掃 QR Code，或把連結私下傳給家人。用完記得刪掉那則訊息。</p>
+        </div>
+      </div>
       <h3>天氣自動帶入</h3>
       <p class="ghStatus" id="wxStatus">尚未設定地點</p>
       <div class="btns" style="justify-content:flex-start;flex-wrap:wrap;margin-bottom:10px">
@@ -605,7 +619,7 @@ h2{font-size:17px;margin-bottom:12px}
         <button type="button" class="ghost" id="exportBtn">匯出資料</button>
         <label class="ghost fileBtn">匯入資料<input type="file" id="importFile" accept=".json,application/json" hidden></label>
       </div>
-      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 17:22:26</p>
+      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 17:27:44</p>
     </div>
   </form>
 </div>
@@ -636,6 +650,8 @@ h2{font-size:17px;margin-bottom:12px}
 .ghSec h3:not(:first-child){margin-top:18px}
 .ghStatus{font-size:14px;color:var(--sub);margin:0 0 12px}
 .ghStatus.ok{color:#8fc49b}.ghStatus.err{color:#e88a7a}
+.qr{margin-top:12px;background:#fff;padding:12px;border-radius:12px;width:max-content}
+.qr img,.qr canvas{display:block;width:200px;height:200px}
 .fileBtn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:12px;font-weight:700;cursor:pointer}
 .cfMsg{margin:4px 0 18px;font-size:16px;line-height:1.6}
 .cfMsg b{display:block;font-size:17px;margin-bottom:4px}
@@ -1634,6 +1650,45 @@ function fillGhForm(){
 }
 $('openSettings').addEventListener('click',fillGhForm);
 $('ghBannerBtn').onclick=()=>{$('openSettings').click()};
+/* ---------- 設定連結 ---------- */
+const b64u=str=>b64e(str).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const b64uD=str=>b64d(str.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((str.length+3)%4));
+let setupURL='';
+function paintLinkSec(){$('linkSec').hidden=!gh;if(!gh)$('linkOut').hidden=true}
+function loadQR(){return window.QRCode?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';sc.onload=res;sc.onerror=rej;setTimeout(()=>rej(new Error('timeout')),6000);document.head.appendChild(sc)})}
+$('mkLink').onclick=async()=>{
+  if(!gh)return;
+  const pay={o:gh.owner,r:gh.repo,p:gh.path,b:gh.branch,t:gh.token};
+  if(wxCfg)pay.w=wxCfg;
+  setupURL=location.origin+location.pathname+'#setup='+b64u(JSON.stringify(pay));
+  $('linkOut').hidden=false;$('qrBox').innerHTML='';$('qrBox').hidden=false;$('linkTxt').value=setupURL;
+  $('shareLink').hidden=!navigator.share;
+  try{await loadQR();new QRCode($('qrBox'),{text:setupURL,width:400,height:400,correctLevel:QRCode.CorrectLevel.L})}
+  catch(e){$('qrBox').hidden=true;$('linkNote').textContent='QR Code 載入失敗，請改用「複製連結」。'}
+};
+$('copyLink').onclick=async()=>{try{await navigator.clipboard.writeText(setupURL);flash('已複製設定連結，請私下傳送')}catch(e){$('linkTxt').select();flash('請長按上面的連結手動複製')}};
+$('linkTxt').addEventListener('focus',e=>e.target.select());
+$('shareLink').onclick=async()=>{try{await navigator.share({title:'ParkTick 設定連結',text:'打開這個連結就能同步 ParkTick 紀錄',url:setupURL})}catch(e){}};
+$('openSettings').addEventListener('click',paintLinkSec);
+async function handleSetupLink(){
+  const m=location.hash.match(/^#setup=([A-Za-z0-9_-]+)$/);if(!m)return;
+  history.replaceState(null,'',location.pathname+location.search);
+  let c;try{c=JSON.parse(b64uD(m[1]))}catch(e){flash('設定連結格式不正確');return}
+  if(!c||!c.o||!c.r||!c.t){flash('設定連結不完整');return}
+  const ok=await askDelete('用這個連結連線？','會把這台裝置連到 '+c.o+'/'+c.r+'，之後的紀錄會跟其他裝置同步。'+(gh?'這台目前的同步設定會被取代。':''),'連線');
+  if(!ok)return;
+  const prev=gh;gh={owner:c.o,repo:c.r,path:c.p||'data.json',branch:c.b||'main',token:c.t};ghErr='';ghStatus('saving');
+  try{
+    const {data,sha}=await ghGet();
+    try{localStorage.setItem(GH_KEY,JSON.stringify(gh))}catch(e){}
+    if(c.w&&!wxCfg){wxCfg=c.w;try{localStorage.setItem(WXK,JSON.stringify(wxCfg))}catch(e){}}
+    ghSha=sha;ghLast=Date.now();
+    if(data){adopt(data);if(queue.length)flush()}else{queue=[{t:'all',st:clone(snapshot())}];saveQueue();await flush()}
+    flash('✓ 已連線，資料同步完成');
+  }catch(e){gh=prev;flash('連線失敗：'+(e.message||e))}
+  ghStatus();
+}
+$('cfYes').addEventListener('click',()=>{},{once:true});
 $('ghConnect').onclick=async()=>{
   const rawTok=cleanTok($('ghToken').value);
   if(rawTok&&!/^(github_pat_|ghp_)[A-Za-z0-9_]+$/.test(rawTok)){const el=$('ghStatus');el.textContent='⚠️ token 看起來不完整：開頭應該是 github_pat_，而且只會有英文、數字和底線。請重新完整複製一次。';el.className='ghStatus err';return}
@@ -1788,7 +1843,8 @@ setInterval(()=>{render();if(gh&&!document.hidden)pull()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&gh)pull()});
 window.addEventListener('online',()=>{if(gh){ghErr='';queue.length?flush():pull()}});
 window.addEventListener('beforeunload',e=>{if(queue.length&&gh){e.preventDefault();e.returnValue=''}});
-if(gh)pull(true);
+if(location.hash.startsWith('#setup='))handleSetupLink();
+else if(gh)pull(true);
 }
 </script>
 </body>
