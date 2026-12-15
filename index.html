@@ -225,8 +225,23 @@ h2{font-size:17px;margin-bottom:12px}
 .act .menu button{width:100%;justify-content:flex-start;text-align:start;padding:0 12px;font-size:15px;opacity:1;color:var(--ink);border-radius:8px;display:flex;align-items:center}
 .act .menu button:hover{background:var(--sun)}
 .act .menu .mdel{color:#e88a7a}
-.sFilter{margin:2px 0 12px;gap:6px}
-.sFilter button{min-height:36px;padding:0 12px;font-size:14px}
+.hdBtns{display:flex;gap:8px;align-items:center}
+.sfWrap{position:relative}
+.hd .sfWrap .sfBtn{color:var(--sub)}
+.hd .sfWrap .sfBtn.on{color:var(--ink);border-color:var(--ink)}
+.sfWrap .menu{left:auto;right:0;min-width:11em}
+.sfWrap .menu button{width:100%;display:flex;justify-content:space-between;align-items:center;padding:0 12px;font-size:15px;color:var(--ink);border:0;border-radius:8px;background:transparent;min-height:40px}
+.sfWrap .menu button:hover{background:var(--sun)}
+.sfWrap .menu button small{color:var(--sub);font-size:13px}
+.sfWrap .menu button[aria-checked=true]{font-weight:600}
+.sfWrap .menu button span::before{content:"";display:inline-block;width:1.2em}
+.sfWrap .menu button[aria-checked=true] span::before{content:"✓"}
+.sfWrap .menu button.grp{font-weight:600}
+.sfWrap .menu{align-content:start;grid-auto-rows:min-content}
+.sfWrap .menu button{white-space:nowrap;height:auto;line-height:1.2}
+.sfWrap .menu button.si{padding-inline-start:28px;min-height:36px;font-size:14.5px}
+.sfWrap .menu button.zero{opacity:.45}
+.sfWrap .menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
 .note .kd{color:var(--ink);opacity:.8}
 .act button{background:transparent;padding:0;width:44px;font-size:18px;opacity:.75}
 .act button:hover{opacity:1}
@@ -299,8 +314,7 @@ h2{font-size:17px;margin-bottom:12px}
 .act .txt{width:auto;padding:0 10px;font-size:13px;border:1px solid var(--line);border-radius:10px;opacity:1;color:var(--ink)}
 </style>
   <details class="opens stock" id="stockBox" open>
-    <summary class="hd"><h2><span class="chev" aria-hidden="true">▾</span>庫存 <span class="cnt" id="stockCnt"></span></h2><button type="button" id="addStock">＋ 新增</button></summary>
-    <div class="seg sFilter" id="stockFilter" role="group" aria-label="篩選庫存"></div>
+    <summary class="hd"><h2><span class="chev" aria-hidden="true">▾</span>庫存 <span class="cnt" id="stockCnt"></span></h2><div class="hdBtns"><div class="sfWrap" id="sfWrap"><button type="button" class="more sfBtn" id="sfBtn" aria-haspopup="menu" aria-expanded="false">篩選 ▾</button><div class="menu" id="stockFilter" role="menu" hidden></div></div><button type="button" id="addStock">＋ 新增</button></div></summary>
     <ul class="list" id="stockList"></ul>
   </details>
 </main>
@@ -590,7 +604,7 @@ h2{font-size:17px;margin-bottom:12px}
         <button type="button" class="ghost" id="exportBtn">匯出資料</button>
         <label class="ghost fileBtn">匯入資料<input type="file" id="importFile" accept=".json,application/json" hidden></label>
       </div>
-      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 15:36:23</p>
+      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 15:58:40</p>
     </div>
   </form>
 </div>
@@ -825,6 +839,7 @@ function setSync(t){$('sync').textContent=t}
 const unitOf=x=>x.type==='water'?'ml':x.type==='poop'?'':(x.unit||'g');
 const mealOf=x=>x.meal||(x.kind==='零食'?'零食':'正餐');
 const KINDS={正餐:['飼料','鮮食','副食','罐頭'],零食:['啃咬','嗅聞']};
+const KINDS_S={...KINDS,零食:[...KINDS.零食,'點心']}; // 庫存、開封用
 const kindOf=x=>{const k=x.kind||'';if(mealOf(x)==='零食')return KINDS.零食.includes(k)?k:'';return k==='乾飼料'?'飼料':k==='濕食'?'罐頭':k};
 const itemsOf=x=>Array.isArray(x.foods)&&x.foods.length>1?x.foods.map(i=>({...i,unit:i.unit||(mealOf(x)==='正餐'?'g':unitOf(x))})):[{amount:+x.amount||0,unit:unitOf(x)}];
 const knH=(ic,v)=>'<span class="kn"><span class="ks" aria-hidden="true">'+ic+'</span>'+fmt(v)+'</span>';
@@ -949,13 +964,17 @@ function render(){
 
   const expInfo=e=>{if(!/^\d{4}-\d\d-\d\d$/.test(e||''))return {t:'未填期限',c:''};const n=Math.round((parseKey(e)-parseKey(today))/864e5);const D=parseKey(e);const ds=D.getFullYear()+'/'+(D.getMonth()+1)+'/'+D.getDate();
     if(n<0)return {t:'⚠️ 已過期 '+(-n)+' 天（'+ds+'）',c:'bad',n};if(n===0)return {t:'⚠️ 今天到期',c:'bad',n};if(n<=30)return {t:'⚠️ 還有 '+n+' 天到期（'+ds+'）',c:'warn',n};return {t:ds+' 到期',c:'',n}};
-  const tagsOf=x=>[x.store==='冷凍'?'冷凍':'常溫',x.meal,x.kind].filter(Boolean);
-  const ORDER=['常溫','冷凍','正餐','零食','保健品','藥品','飼料','鮮食','副食','罐頭','啃咬','嗅聞'];
+  const tagsOf=x=>[x.meal,x.kind].filter(Boolean);
+  const ORDER=['正餐','零食','保健品','藥品','飼料','鮮食','副食','罐頭','啃咬','嗅聞','點心'];
   const present=new Set(stock.flatMap(tagsOf));
   const chips=ORDER.filter(t=>present.has(t));
-  if(stockFilter&&!present.has(stockFilter))stockFilter='';
-  $('stockFilter').hidden=stock.length<2||chips.length<2;
-  $('stockFilter').innerHTML=['',...chips].map(t=>{const n=t?stock.filter(x=>tagsOf(x).includes(t)).length:stock.length;return `<button type="button" data-sf="${t}" aria-pressed="${t===stockFilter}">${t||'全部'} ${n}</button>`}).join('');
+  if(stockFilter&&!['正餐','零食','保健品','藥品',...KINDS_S.正餐,...KINDS_S.零食].includes(stockFilter))stockFilter='';
+  $('sfWrap').hidden=stock.length<2;
+  $('sfBtn').textContent=(stockFilter||'篩選')+' ▾';$('sfBtn').classList.toggle('on',!!stockFilter);
+  const sfN=t=>t?stock.filter(x=>tagsOf(x).includes(t)).length:stock.length;
+  const mi=(t,sub)=>`<button type="button" role="menuitemradio" data-sf="${t}" aria-checked="${t===stockFilter}" class="${sub?'si':'grp'}${sfN(t)?'':' zero'}"><span>${t||'全部'}</span>${t==='正餐'||t==='零食'?'':`<small>${sfN(t)}</small>`}</button>`;
+  const others=['保健品','藥品'].filter(t=>present.has(t));
+  $('stockFilter').innerHTML=mi('')+'<hr>'+mi('正餐')+KINDS.正餐.map(k=>mi(k,1)).join('')+'<hr>'+mi('零食')+KINDS_S.零食.map(k=>mi(k,1)).join('')+(others.length?'<hr>'+others.map(t=>mi(t)).join(''):'');
   const ss=stock.filter(x=>!stockFilter||tagsOf(x).includes(stockFilter)).sort((a,b)=>(a.exp||'9999')<(b.exp||'9999')?-1:1);
   const soon=stock.filter(x=>{const i=expInfo(x.exp);return i.n!=null&&i.n<=30}).length;
   $('stockCnt').textContent=stock.length?stock.length+' 項'+(soon?'・'+soon+' 項快到期':''):'';
@@ -1393,7 +1412,7 @@ function paintFlavor(pre,meal){
 }
 function paintKind(pre,meal,kind){
   paintFlavor(pre,meal);
-  const KL=KINDS[meal];$(pre+'KindFld').style.display=KL?'':'none';
+  const KL=KINDS_S[meal];$(pre+'KindFld').style.display=KL?'':'none';
   $(pre+'KindSeg').innerHTML=KL?KL.map(v=>`<button type="button" data-v="${v}" aria-pressed="${v===kind}">${v}</button>`).join(''):'';
 }
 function kindClick(pre,meal,cur,v){return meal==='零食'&&cur===v?'':v}
@@ -1438,7 +1457,8 @@ $('openList').onclick=e=>{
 
 /* ---------- 庫存 ---------- */
 let stockFilter='';try{stockFilter=localStorage.getItem('parktick-sfilter')||''}catch(e){}
-$('stockFilter').onclick=e=>{const b=e.target.closest('[data-sf]');if(!b)return;stockFilter=b.dataset.sf===stockFilter?'':b.dataset.sf;try{localStorage.setItem('parktick-sfilter',stockFilter)}catch(err){}render()};
+$('sfWrap').addEventListener('click',e=>e.preventDefault());
+$('stockFilter').onclick=e=>{const b=e.target.closest('[data-sf]');if(!b)return;stockFilter=b.dataset.sf;try{localStorage.setItem('parktick-sfilter',stockFilter)}catch(err){}render()};
 let sEditing=null,sMeal='正餐',sUnit='包';
 function sLists(){
   const c=combos().filter(x=>x.meal===sMeal).concat(stock.filter(x=>x.meal===sMeal)),b=$('sBrand').value.trim();
