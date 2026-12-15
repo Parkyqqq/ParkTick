@@ -158,7 +158,13 @@ h2{font-size:17px;margin-bottom:12px}
 .dot{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:18px;line-height:1}
 .dot.food{background:var(--food-s);color:var(--food)}.dot.water{background:var(--water-s);color:var(--water)}
 .what{font-weight:500}.what em{font-style:normal;font-weight:400;color:var(--sub);margin-inline-start:6px;font-size:14px}
-.rw{display:grid;grid-template-columns:auto auto minmax(0,1fr);column-gap:12px;align-items:baseline}
+.rw{display:grid;grid-template-columns:3.1em minmax(0,1fr);column-gap:12px;align-items:baseline}
+.rw>.what{font-variant-numeric:tabular-nums}
+.rw .ln{color:var(--ink);font-size:15px;line-height:1.5}
+.rw .ln b{font-weight:600;margin-inline-start:.6em;white-space:nowrap}
+.rw .ln b:first-child{margin-inline-start:0}
+.rw .ln:first-child:empty{display:none}
+.rw .lbl{font-size:13px;color:var(--sub);line-height:1.5}
 .rw .rest{min-width:0}
 .rw .rest em{font-style:normal;color:var(--sub);font-size:14px;display:block}
 .rw .rest .note{line-height:1.5}
@@ -501,7 +507,7 @@ h2{font-size:17px;margin-bottom:12px}
         <button type="button" class="ghost" id="exportBtn">匯出資料</button>
         <label class="ghost fileBtn">匯入資料<input type="file" id="importFile" accept=".json,application/json" hidden></label>
       </div>
-      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 10:16</p>
+      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 10:21</p>
     </div>
   </form>
 </div>
@@ -856,14 +862,24 @@ function render(){
       <div class="act"><button data-odone="${esc(o.id)}" aria-label="${o.doneAt?'取消吃完':'吃完了'}" title="${o.doneAt?'取消吃完':'吃完了'}">✅</button><button data-oedit="${esc(o.id)}" aria-label="編輯" title="編輯">✏️</button><button data-odel="${esc(o.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`).join('')
     :`<li class="empty" style="display:block">還沒有開封紀錄</li>`;
 
+  const ln=(desc,amt)=>`<div class="ln">${esc(desc)}${amt?`<b>${esc(amt)}</b>`:''}</div>`;
+  const lines=x=>{
+    if(x.type==='poop')return ln([x.pslot,x.state,x.color].filter(Boolean).join('・')||'Poop');
+    if(x.type==='water'){
+      if(x.start==null&&x.fill!=null)return ln('裝水',fmt(x.fill)+' g');
+      return ln('',fmt(+x.amount||0)+' ml')+(x.left!=null||x.fill!=null?`<div class="note">${esc([x.left!=null?'剩 '+fmt(x.left)+' g':'',x.fill!=null?'裝 '+fmt(x.fill)+' g':''].filter(Boolean).join(' → '))}</div>`:'');
+    }
+    const nm=i=>[i.kind,[i.brand,i.product].filter(Boolean).join(' ')].filter(Boolean).join('・');
+    if(Array.isArray(x.foods)&&x.foods.length>1)
+      return (x.slot?`<div class="lbl">${esc(x.slot)}</div>`:'')+x.foods.map(i=>ln(nm(i),fmt(i.amount)+' '+(i.unit||'g'))).join('');
+    return ln([x.slot,nm({kind:kindOf(x),brand:x.brand,product:x.product})].filter(Boolean).join('・')||(mealOf(x)||'Food'),fmt(+x.amount||0)+' '+unitOf(x));
+  };
   const row=x=>{
     const t=new Date(x.ts);
     const f=x.type==='food', pp=x.type==='poop';
     return `<li><div class="dot ${f?'food':'water'}">${pp?'💩':f?mIcon(mealOf(x)):'💧'}</div>
-      <div class="rw"><span class="what">${pad(t.getHours())}:${pad(t.getMinutes())}</span><span class="what">${pp?esc([x.pslot,x.state,x.color].filter(Boolean).join('・')||'Poop'):x.type==='water'&&x.start==null&&x.fill!=null?'裝水':esc(fmt(+x.amount||0))+' '+esc(unitOf(x))}</span>
-      <div class="rest">${f&&Array.isArray(x.foods)&&x.foods.length>1?`<em>${esc(x.slot||'')}</em>${x.foods.map(i=>`<div class="note">${esc([i.kind,[i.brand,i.product].filter(Boolean).join(' ')].filter(Boolean).join('・')+'　'+fmt(i.amount)+' '+(i.unit||'g'))}</div>`).join('')}`
-        :f?`<em>${esc([x.slot,kindOf(x),[x.brand,x.product].filter(Boolean).join(' ')].filter(Boolean).join('・'))}</em>`
-        :x.type==='water'&&(x.left!=null||x.fill!=null)?`<em>${esc([x.left!=null?'剩 '+fmt(x.left)+' g':'',x.fill!=null?'裝 '+fmt(x.fill)+' g':''].filter(Boolean).join(' → '))}</em>`:''}
+      <div class="rw"><span class="what">${pad(t.getHours())}:${pad(t.getMinutes())}</span>
+      <div class="rest">${lines(x)}
       ${(x.supps&&x.supps.length)||(x.meds&&x.meds.length)?`<div class="note">${esc([...(x.supps||[]).map(i=>'💪 '+i.name+' '+fmt(i.qty)+' 顆'),...(x.meds||[]).map(i=>'💊 '+i.name+' '+fmt(i.qty)+' 顆')].join('、'))}</div>`:''}
       ${x.note?`<div class="note">${esc(x.note)}</div>`:''}</div></div>
       <div class="act"><button data-edit="${esc(x.id)}" aria-label="編輯" title="編輯">✏️</button><button data-del="${esc(x.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`};
