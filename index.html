@@ -195,7 +195,10 @@ h2{font-size:17px;margin-bottom:12px}
 .rw>.what{font-variant-numeric:tabular-nums}
 .rw .ln{color:var(--ink);font-size:15px;line-height:1.5}
 .rw .ln b{font-weight:600;margin-inline-start:.6em;white-space:nowrap}
-.rw .ln b:first-child{margin-inline-start:0}
+.rw .ln .d+b{margin-inline-start:.6em}
+.rw .ln b{margin-inline-start:0!important}
+.rw .ln .d+b{margin-inline-start:.6em!important}
+.rw .tm small{display:block;font-size:12px;font-weight:400;color:var(--sub);line-height:1.3;margin-top:1px}
 .rw .ln:first-child:empty{display:none}
 .rw .lbl{font-size:13px;color:var(--sub);line-height:1.5}
 .rw .rest{min-width:0}
@@ -540,7 +543,7 @@ h2{font-size:17px;margin-bottom:12px}
         <button type="button" class="ghost" id="exportBtn">匯出資料</button>
         <label class="ghost fileBtn">匯入資料<input type="file" id="importFile" accept=".json,application/json" hidden></label>
       </div>
-      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 10:31</p>
+      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 10:38</p>
     </div>
   </form>
 </div>
@@ -904,7 +907,7 @@ function render(){
       <div class="act"><button data-odone="${esc(o.id)}" aria-label="${o.doneAt?'取消吃完':'吃完了'}" title="${o.doneAt?'取消吃完':'吃完了'}">✅</button><button data-oedit="${esc(o.id)}" aria-label="編輯" title="編輯">✏️</button><button data-odel="${esc(o.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`).join('')
     :`<li class="empty" style="display:block">${isToday?'還沒有開封紀錄':'這天沒有開封中的食物'}</li>`;
 
-  const ln=(desc,amt)=>`<div class="ln">${esc(desc)}${amt?`<b>${esc(amt)}</b>`:''}</div>`;
+  const ln=(desc,amt)=>`<div class="ln">${desc?`<span class="d">${esc(desc)}</span>`:''}${amt?`<b>${esc(amt)}</b>`:''}</div>`;
   const lines=x=>{
     if(x.type==='poop')return ln([x.pslot,x.state,x.color].filter(Boolean).join('・')||'Poop');
     if(x.type==='water'){
@@ -913,14 +916,14 @@ function render(){
     }
     const nm=i=>[i.kind,[i.brand,i.product].filter(Boolean).join(' ')].filter(Boolean).join('・');
     if(Array.isArray(x.foods)&&x.foods.length>1)
-      return (x.slot?`<div class="lbl">${esc(x.slot)}</div>`:'')+x.foods.map(i=>ln(nm(i),fmt(i.amount)+' '+(i.unit||'g'))).join('');
-    return ln([x.slot,nm({kind:kindOf(x),brand:x.brand,product:x.product})].filter(Boolean).join('・')||(mealOf(x)||'Food'),fmt(+x.amount||0)+' '+unitOf(x));
+      return x.foods.map(i=>ln(nm(i),fmt(i.amount)+' '+(i.unit||'g'))).join('');
+    return ln(nm({kind:kindOf(x),brand:x.brand,product:x.product})||(mealOf(x)||'Food'),fmt(+x.amount||0)+' '+unitOf(x));
   };
   const row=x=>{
     const t=new Date(x.ts);
     const f=x.type==='food', pp=x.type==='poop';
     return `<li><div class="dot ${f?'food':'water'}">${pp?'💩':f?mIcon(mealOf(x)):'💧'}</div>
-      <div class="rw"><span class="what">${pad(t.getHours())}:${pad(t.getMinutes())}</span>
+      <div class="rw"><span class="what tm">${pad(t.getHours())}:${pad(t.getMinutes())}${x.type==='food'&&x.slot?`<small>${esc(x.slot)}</small>`:''}</span>
       <div class="rest">${lines(x)}
       ${(x.supps&&x.supps.length)||(x.meds&&x.meds.length)?`<div class="note">${esc([...(x.supps||[]).map(i=>'💪 '+i.name+' '+fmt(i.qty)+' 顆'),...(x.meds||[]).map(i=>'💊 '+i.name+' '+fmt(i.qty)+' 顆')].join('、'))}</div>`:''}
       ${x.note?`<div class="note">${esc(x.note)}</div>`:''}</div></div>
@@ -946,7 +949,7 @@ function paintForm(){
   $('addFoodRow').textContent=form.meal==='零食'?'＋ 再加一項零食':'＋ 再加一項食物';
   if(wt)paintWater();
   setSeg('poopSeg',form.state);setSeg('pSlotSeg',form.pslot);setSeg('pColorSeg',form.color);
-  const UNITS={零食:['根','片','g'],保健品:['顆','匙']};
+  const UNITS={零食:['根','片','塊','g'],保健品:['顆','匙']};
   const opts=f?UNITS[form.meal]:null;
   const snack=!!opts;
   form.unit=!f?'ml':opts?(opts.includes(form.unit)?form.unit:opts[0]):'g';
@@ -1007,7 +1010,7 @@ function foodRow(it){
   const snack=form.meal==='零食';r.dataset.meal=form.meal;
   const KL=snack?KINDS.零食:FK;
   const k=it?(it.kind||''):(snack?'':'鮮食');
-  const UL=snack?['根','片','g']:['g'];
+  const UL=snack?['根','片','塊','g']:['g'];
   const u=it&&it.unit&&UL.includes(it.unit)?it.unit:(snack?(form.unit||'根'):'g');
   r.innerHTML=`<div class="fh"><span>${snack?'零食':'食物'}</span><button type="button" class="fdel" aria-label="移除這項">×</button></div>
     <div class="seg fk${snack?' opt':''}">${KL.map(v=>`<button type="button" data-v="${v}" aria-pressed="${v===k}">${v}</button>`).join('')}</div>
