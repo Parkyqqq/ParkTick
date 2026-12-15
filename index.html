@@ -257,8 +257,10 @@ h2{font-size:17px;margin-bottom:12px}
   <div class="cols" id="dayList">
     <section>
       <h2 id="listTitle">Today</h2>
-      <h3 class="sub">Food・Water</h3>
+      <h3 class="sub">Food</h3>
       <ul class="list" id="list"></ul>
+      <h3 class="sub">Water</h3>
+      <ul class="list" id="waterList"></ul>
       <h3 class="sub">Poop</h3>
       <ul class="list" id="poopList"></ul>
     </section>
@@ -309,6 +311,13 @@ h2{font-size:17px;margin-bottom:12px}
 .frow input{font-size:16px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);min-height:44px;width:100%}
 .frow .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .frow .amtRow span{color:var(--sub);padding:0 6px}
+.wPrev{margin-bottom:12px}
+.wPrev summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 12px;border:1px dashed var(--line);border-radius:12px;color:var(--sub);font-size:14px;cursor:pointer}
+.wPrev summary::-webkit-details-marker{display:none}
+.wPrev[open] summary{margin-bottom:10px}
+.wPrev[open] .chev{transform:rotate(180deg)}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin:-4px 0 10px;cursor:pointer;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--ink);margin:0}
 .wOut{margin:0 0 14px;font-size:16px;font-weight:600;min-height:1.5em}
 .wOut.dim{font-weight:400;color:var(--sub);font-size:14px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -396,9 +405,13 @@ h2{font-size:17px;margin-bottom:12px}
       <button type="button" class="xadd" id="addFoodRow">＋ 再加一項食物</button>
     </div>
     <div class="waterOnly">
-      <div class="fld"><label for="wStart">上次裝水（g）</label><input id="wStart" type="number" inputmode="decimal" min="0" step="any" placeholder="第一次記錄可以留空"></div>
+      <details class="wPrev" id="wPrev"><summary><span id="wPrevSum">上次裝水</span><span class="chev" aria-hidden="true">▾</span></summary>
+        <div class="fld"><label for="wStart">上次裝水（g）</label><input id="wStart" type="number" inputmode="decimal" min="0" step="any" placeholder="第一次記錄可以留空"></div>
+      </details>
       <div class="fld"><label for="wLeft">換水前剩下（g）</label><input id="wLeft" type="number" inputmode="decimal" min="0" step="any"></div>
       <div class="fld"><label for="wFill">這次裝水（g）</label><input id="wFill" type="number" inputmode="decimal" min="0" step="any"></div>
+      <div class="fld"><label for="wDirect">喝水（ml）</label><input id="wDirect" type="number" inputmode="decimal" min="0" step="any" placeholder="不用前後相減，直接加進當天的水量"></div>
+      <label class="chk"><input type="checkbox" id="wAfter"><span>餐後配水</span></label>
       <p class="wOut" id="wOut"></p>
     </div>
     <div class="fld" id="extraFld"><span class="l">搭配</span>
@@ -544,7 +557,7 @@ h2{font-size:17px;margin-bottom:12px}
         <button type="button" class="ghost" id="exportBtn">匯出資料</button>
         <label class="ghost fileBtn">匯入資料<input type="file" id="importFile" accept=".json,application/json" hidden></label>
       </div>
-      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 10:53</p>
+      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 11:12</p>
     </div>
   </form>
 </div>
@@ -866,12 +879,12 @@ function render(){
   $('foodBar').style.width=(fg?Math.min(100,ft/fg*100):0)+'%';
   $('waterBar').style.width=(wg?Math.min(100,wt/wg*100):0)+'%';
   const items=logs.filter(x=>x.day===day).sort((a,b)=>a.ts-b.ts);
-  const mc=items.filter(x=>x.type==='food'&&mealOf(x)==='正餐').length, wc=items.filter(x=>x.type==='water').length;
+  const mc=items.filter(x=>x.type==='food'&&mealOf(x)==='正餐').length, wc=items.filter(x=>x.type==='water'&&(x.fill!=null||x.left!=null)).length;
   const cnt=(meal,us)=>us.map(u=>{const n=items.filter(x=>x.type==='food'&&mealOf(x)===meal).reduce((a,x)=>a+itemsOf(x).filter(i=>i.unit===u).reduce((b,i)=>b+(+i.amount||0),0),0);return n?fmt(n)+' '+u:''}).filter(Boolean);
   const pcs=cnt('零食',['根','片']), sup=cnt('保健品',['顆','匙']);
   const nS=items.reduce((a,x)=>a+((x.supps||[]).length),0), nM=items.reduce((a,x)=>a+((x.meds||[]).length),0);
   $('foodMeta').textContent=fg?'共 '+fmt(ft)+' g・目標 '+fg+' g（'+Math.round(ft/fg*100)+'%）':'';
-  $('waterMeta').textContent=[wg&&'目標 '+wg+' ml（'+Math.round(wt/wg*100)+'%）',wc&&'換水 '+wc+' 次'].filter(Boolean).join('・');
+  $('waterMeta').textContent=[wg&&'目標 '+wg+' ml（'+Math.round(wt/wg*100)+'%）',''].filter(Boolean).join('・');
 
   const lastOf=t=>logs.filter(x=>x.type===t).sort((a,b)=>b.ts-a.ts)[0];
   const ago=e=>{if(!e)return null;const m=Math.round((Date.now()-e.ts)/60000);if(m<0)return null;if(m<1)return '剛剛';if(m<60)return m+' 分鐘前';if(m<1440)return Math.floor(m/60)+' 小時前';return Math.floor(m/1440)+' 天前'};
@@ -925,8 +938,11 @@ function render(){
   const lines=x=>{
     if(x.type==='poop')return ln([x.pslot,x.state,x.color].filter(Boolean).join('・')||'Poop');
     if(x.type==='water'){
-      if(x.start==null&&x.fill!=null)return ln('裝水',fmt(x.fill)+' g');
-      return ln('',fmt(+x.amount||0)+' ml')+(x.left!=null||x.fill!=null?`<div class="note">${esc([x.left!=null?'剩 '+fmt(x.left)+' g':'',x.fill!=null?'裝 '+fmt(x.fill)+' g':''].filter(Boolean).join(' → '))}</div>`:'');
+      const dl=x.direct?`<div class="note">${esc((x.afterMeal?'餐後配水 ':'喝水 ')+fmt(x.direct)+' ml')}</div>`:'';
+      const wn=x.start!=null&&x.left!=null?`<div class="note">${esc('上次裝 '+fmt(x.start)+' g → 剩 '+fmt(x.left)+' g')}</div>`:'';
+      if(x.start==null&&x.fill!=null&&!x.direct)return ln('裝水',fmt(x.fill)+' g');
+      if(x.left==null&&x.fill==null&&x.direct)return ln(x.afterMeal?'餐後配水':'',fmt(x.direct)+' ml');
+      return ln('',fmt(+x.amount||0)+' ml')+wn+dl;
     }
     const st=snackTag(x);
     const nm=i=>[st?'':i.kind,[i.brand,i.product].filter(Boolean).join(' ')].filter(Boolean).join('・');
@@ -951,8 +967,9 @@ function render(){
       ${x.note?`<div class="note">${esc(x.note)}</div>`:''}</div></div>
       <div class="act"><button data-edit="${esc(x.id)}" aria-label="編輯" title="編輯">✏️</button><button data-del="${esc(x.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`};
   const empty=t=>`<li class="empty" style="display:block">${mode==='wait'?'載入中…':t}</li>`;
-  const eats=items.filter(x=>x.type!=='poop');
-  $('list').innerHTML=eats.length?eats.map(row).join(''):empty('這天還沒有吃喝紀錄');
+  const eats=items.filter(x=>x.type==='food'), waters=items.filter(x=>x.type==='water');
+  $('list').innerHTML=eats.length?eats.map(row).join(''):empty('這天還沒有 Food 紀錄');
+  $('waterList').innerHTML=waters.length?waters.map(row).join(''):empty('這天還沒有 Water 紀錄');
   $('poopList').innerHTML=poops.length?poops.map(row).join(''):empty('這天還沒有 Poop 紀錄');
 
 }
@@ -1010,10 +1027,13 @@ function openEntry(type,e){
   $('foodRows').innerHTML='';
   if(fs)fs.slice(1).forEach(it=>foodRow(it));
   if(form.type==='water'){
-    const prev=lastFill(e?e.ts:base.getTime(),e&&e.id);
+    const prev=lastFill(e?e.ts:Infinity,e&&e.id);
     $('wStart').value=e&&e.start!=null?e.start:(prev!=null?prev:'');
     $('wLeft').value=e&&e.left!=null?e.left:'';
     $('wFill').value=e&&e.fill!=null?e.fill:'';
+    $('wDirect').value=e&&e.direct?e.direct:'';
+    $('wPrev').open=false;
+    $('wAfter').checked=!!(e&&e.afterMeal);
   }
   $('note').value=e?e.note||'':'';
   setX('supp',e&&e.supps);setX('med',e&&e.meds);
@@ -1064,12 +1084,18 @@ function lastFill(beforeTs,exId){
   const w=logs.filter(x=>x.type==='water'&&x.fill!=null&&x.id!==exId&&x.ts<=beforeTs).sort((a,b)=>b.ts-a.ts)[0];
   return w?w.fill:null;
 }
+function paintWPrev(){const v=$('wStart').value;$('wPrevSum').textContent=v?'上次裝水 '+v+' g（點開可修改）':'上次裝水：沒有紀錄（點開可填）'}
 function paintWater(){
-  const st=parseFloat($('wStart').value),lf=parseFloat($('wLeft').value),o=$('wOut');
-  if(!isNaN(st)&&!isNaN(lf)){const d=st-lf;o.className='wOut';o.textContent=d>=0?'→ 喝了 '+fmt(d)+' ml':'⚠️ 剩下的比上次裝的還多，請檢查數字'}
-  else{o.className='wOut dim';o.textContent=isNaN(st)?'第一次記錄只要填「這次裝水」，下次換水就能算出喝了多少':'填入換水前剩下的重量，就會算出喝了多少'}
+  paintWPrev();
+  const st=parseFloat($('wStart').value),lf=parseFloat($('wLeft').value),dr=parseFloat($('wDirect').value)||0,o=$('wOut');
+  const dl=$('wAfter').checked?'餐後配水':'喝水';
+  if(!isNaN(st)&&!isNaN(lf)){const d=st-lf;o.className='wOut';
+    o.textContent=d<0?'⚠️ 剩下的比上次裝的還多，請檢查數字':dr?'→ 共 '+fmt(d+dr)+' ml（換水 '+fmt(d)+' + '+dl+' '+fmt(dr)+'）':'→ 喝了 '+fmt(d)+' ml'}
+  else if(dr){o.className='wOut';o.textContent='→ '+dl+' '+fmt(dr)+' ml'}
+  else{o.className='wOut dim';o.textContent=isNaN(st)?'第一次換水只要填「這次裝水」，下次換水就能算出喝了多少':'填入換水前剩下的重量，就會算出喝了多少'}
 }
-for(const id of['wStart','wLeft','wFill'])$(id).addEventListener('input',paintWater);
+for(const id of['wStart','wLeft','wFill','wDirect'])$(id).addEventListener('input',paintWater);
+$('wAfter').addEventListener('change',paintWater);
 
 /* 記住用過的品牌與品名 */
 function combos(){
@@ -1158,12 +1184,13 @@ $('entryForm').addEventListener('submit',ev=>{
   let amt=pp?0:parseFloat($('amt').value);
   let wExtra={}, foods=null, multiUnit=null;
   if(wt){
-    const st=parseFloat($('wStart').value),lf=parseFloat($('wLeft').value),fl=parseFloat($('wFill').value);
-    if(isNaN(fl)&&isNaN(lf)){$('wFill').focus();return}
-    if(!isNaN(st)&&isNaN(lf)){$('wLeft').focus();return}
-    if(!isNaN(st)&&!isNaN(lf)&&lf>st){$('wLeft').focus();return}
-    amt=!isNaN(st)&&!isNaN(lf)?st-lf:0;
-    wExtra={start:isNaN(st)?null:st,left:isNaN(lf)?null:lf,fill:isNaN(fl)?null:fl};
+    const st=parseFloat($('wStart').value),lf=parseFloat($('wLeft').value),fl=parseFloat($('wFill').value),dr=parseFloat($('wDirect').value);
+    const hasDr=dr>0, useW=!isNaN(lf)||!isNaN(fl);
+    if(!useW&&!hasDr){$('wFill').focus();return}
+    if(useW&&!isNaN(st)&&isNaN(lf)){$('wLeft').focus();return}
+    if(useW&&!isNaN(st)&&!isNaN(lf)&&lf>st){$('wLeft').focus();return}
+    amt=(useW&&!isNaN(st)&&!isNaN(lf)?st-lf:0)+(hasDr?dr:0);
+    wExtra={start:useW&&!isNaN(st)?st:null,left:isNaN(lf)?null:lf,fill:isNaN(fl)?null:fl,direct:hasDr?dr:null,afterMeal:hasDr&&$('wAfter').checked};
   }else if(main){
     const more=getFoodRows();
     if(more.length){
@@ -1183,7 +1210,7 @@ $('entryForm').addEventListener('submit',ev=>{
   close('entryOv');
   day=e.day;
   putLog(e);
-  flash(editing?'已更新':pp?'已記錄 Poop・'+e.state:wt?(e.start!=null?'已記錄，喝了 '+fmt(amt)+' ml':'已記錄裝水'+(e.fill!=null?' '+fmt(e.fill)+' g':'')+'，下次換水就能算出喝了多少'):'已記錄'+(f?e.meal+' ':'')+fmt(amt)+' '+e.unit);
+  flash(editing?'已更新':pp?'已記錄 Poop・'+e.state:wt?(e.start!=null||e.direct?'已記錄 '+fmt(amt)+' ml':'已記錄裝水'+(e.fill!=null?' '+fmt(e.fill)+' g':'')+'，下次換水就能算出喝了多少'):'已記錄'+(f?e.meal+' ':'')+fmt(amt)+' '+e.unit);
   editing=null;
 });
 
@@ -1220,7 +1247,7 @@ const listClick=e=>{
     askDelete('刪除這筆 '+lab+' 紀錄？',pad(t.getHours())+':'+pad(t.getMinutes())+(x.type==='poop'?'':' '+fmt(+x.amount||0)+' '+unitOf(x))+'。刪除後可以在提示上按「復原」。').then(ok=>{if(!ok)return;
       delLog(dl);lastUndo=()=>putLog(x);flash('已刪除一筆',true)})}
 };
-$('list').onclick=listClick;$('poopList').onclick=listClick;
+$('list').onclick=listClick;$('waterList').onclick=listClick;$('poopList').onclick=listClick;
 const shift=n=>{
   if(view==='day')day=addDays(day,n);
   else if(view==='week')day=addDays(weekStart(day),7*n);
