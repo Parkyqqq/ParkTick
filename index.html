@@ -40,6 +40,8 @@ button{cursor:pointer;min-height:44px;border-radius:12px;border:0}
 .datebar .dlab{width:auto;min-width:9.5em;font-size:17px;font-weight:600;color:var(--ink);padding:0 12px}
 .datebar .dlab::after{content:"▾";font-size:12px;color:var(--sub);margin-inline-start:6px}
 .datebar .today{width:auto!important;padding:0 14px;font-size:14px!important}
+.dayNote{flex:1 1 12em;min-width:0;min-height:44px;font-size:16px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.dayNote::placeholder{color:var(--sub)}
 .datebar .today.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .calPop{position:absolute;top:calc(100% + 8px);left:0;z-index:8;width:min(330px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
 .calHd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -93,6 +95,7 @@ button{cursor:pointer;min-height:44px;border-radius:12px;border:0}
       <button id="dateLabel" class="dlab" aria-haspopup="dialog" aria-expanded="false"></button>
       <button id="next" aria-label="往後">›</button>
       <button id="goToday" class="today">今天</button>
+      <input id="dayNote" class="dayNote" type="text" maxlength="120" placeholder="📝 Notes for today…" aria-label="當天狀況">
       <div class="calPop" id="calPop" hidden role="dialog" aria-label="選擇日期"></div>
       <span class="sync" id="sync" hidden></span>
     </div>
@@ -174,6 +177,13 @@ body{padding-bottom:96px}
 #moods [data-mood="過動"][aria-pressed=true]{background:rgba(222,160,85,.12);border-color:rgba(222,160,85,.5)}
 #wxs button[aria-pressed=true]{background:rgba(156,196,228,.1);border-color:rgba(156,196,228,.45)}
 
+.tempRow{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px 6px}
+.tHead{display:flex;justify-content:space-between;align-items:baseline}
+.tHead .lab{color:var(--sub);font-size:14px}.tRange{font-size:17px;font-weight:600}
+#tChart{display:block;width:100%;margin-top:4px;overflow:visible}
+.tLine{fill:none;stroke:#e2b14a;stroke-width:2}.tArea{fill:rgba(226,177,74,.14)}
+.tDot{fill:#e2b14a}.tVal{font-size:11px;fill:var(--ink);text-anchor:middle}.tHr{font-size:10.5px;fill:var(--sub);text-anchor:middle}
+.tNow{stroke:var(--sub);stroke-dasharray:3 3}
 .dayRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
 @media(max-width:520px){.dayRow{gap:8px}.moods button{font-size:20px}}
 .moodHead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -210,7 +220,8 @@ h2{font-size:17px;margin-bottom:12px}
 .act button{background:transparent;padding:0;width:44px;font-size:18px;opacity:.75}
 .act button:hover{opacity:1}
 .act button:hover{background:var(--line)}
-.empty{color:var(--sub);padding:22px 0;text-align:center;border-bottom:1px solid var(--line)}
+.empty{color:var(--sub);padding:12px 2px;font-size:14px;border-bottom:1px solid var(--line)}
+.empty .ei{display:inline-block;width:26px;text-align:center;margin-inline-end:6px;filter:grayscale(1);opacity:.6}
 .tip{font-size:13px;color:var(--sub);margin-top:14px}
 </style>
 <style>
@@ -552,12 +563,20 @@ h2{font-size:17px;margin-bottom:12px}
         <button type="button" class="ghost" id="ghSyncNow">立即同步</button>
         <button type="button" class="ghost" id="ghDisconnect">中斷連線</button>
       </div>
+      <h3>天氣自動帶入</h3>
+      <p class="ghStatus" id="wxStatus">尚未設定地點</p>
+      <div class="btns" style="justify-content:flex-start;flex-wrap:wrap;margin-bottom:10px">
+        <button type="button" class="ghost" id="wxGeo">📍 使用目前位置</button>
+        <button type="button" class="ghost" id="wxOff">關閉自動帶入</button>
+      </div>
+      <div class="amtRow"><input id="wxCity" type="text" placeholder="或輸入城市，例如 台北" style="font-size:16px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);min-height:44px"><button type="button" class="ghost" id="wxSearch" style="padding:0 16px;flex:none">搜尋</button></div>
+      <div class="seg" id="wxResults" style="margin-top:8px"></div>
       <h3>備份</h3>
       <div class="btns" style="justify-content:flex-start;flex-wrap:wrap">
         <button type="button" class="ghost" id="exportBtn">匯出資料</button>
         <label class="ghost fileBtn">匯入資料<input type="file" id="importFile" accept=".json,application/json" hidden></label>
       </div>
-      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 11:12</p>
+      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 11:32:59</p>
     </div>
   </form>
 </div>
@@ -711,7 +730,7 @@ function applyOp(st,op){
   switch(op.t){
     case 'log':{const j=st.logs.findIndex(x=>x.id===op.e.id);if(j>=0)st.logs[j]=clone(op.e);else st.logs.push(clone(op.e));break}
     case 'dellog':st.logs=st.logs.filter(x=>x.id!==op.id);break;
-    case 'day':{const x={...(st.moods[op.d]||{})};if(op.v)x[op.field]=op.v;else delete x[op.field];if(x.mood||x.weather)st.moods[op.d]=x;else delete st.moods[op.d];break}
+    case 'day':{const x={...(st.moods[op.d]||{})};if(op.v)x[op.field]=op.v;else delete x[op.field];if(x.mood||x.weather||x.note)st.moods[op.d]=x;else delete st.moods[op.d];break}
     case 'list':{let L=(st[op.name]||[]).filter(x=>!op.dels.includes(x.id));for(const u of op.ups){const i=L.findIndex(x=>x.id===u.id);if(i>=0)L[i]=clone(u);else L.push(clone(u))}st[op.name]=L;break}
     case 'favs':st.favs=clone(op.f);break;
     case 'dog':st.dog=clone(op.d);break;
@@ -778,7 +797,7 @@ const liveOpens=()=>opens.filter(o=>!o.doneAt||Date.now()-o.doneAt<DONE_KEEP);
 async function putDay(d,field,v){
   const cur={...(moods[d]||{})};
   if(v)cur[field]=v;else delete cur[field];
-  if(cur.mood||cur.weather)moods[d]=cur;else delete moods[d];
+  if(cur.mood||cur.weather||cur.note)moods[d]=cur;else delete moods[d];
   enqueue({t:'day',d,field,v});
 }
 async function putOpens(){enqueue(listOp('opens'))}
@@ -844,7 +863,7 @@ function renderPeriod(today){
   $('pPoopMeta').textContent=tp?(tb?'有 '+tb+' 次不太正常':'都正常'):'';
   $('pList').innerHTML=rows.length?rows.map(r=>{const d=parseKey(r.k);return `<li class="prow" data-day="${r.k}" tabindex="0" role="button">
     <span class="dt">${d.getMonth()+1}/${d.getDate()}<small>週${WD[d.getDay()]}${r.k===today?'・今天':''}</small></span>
-    <span class="em">${MO[r.m.mood]||'·'} ${WXE[r.m.weather]||'·'}</span>
+    <span class="em">${MO[r.m.mood]||'·'} ${WXE[r.m.weather]||'·'}${r.m.note?` <span title="${esc(r.m.note)}">📝</span>`:''}</span>
     <span class="v kv${r.f?'':' zero'}">${r.f?[r.fb&&'<span class="kl"><span class="ki">☀️</span>'+fmt(r.fb)+'<small>g</small></span>',r.fd&&'<span class="kl"><span class="ki">🌙</span>'+fmt(r.fd)+'<small>g</small></span>'].filter(Boolean).join(''):'0<small>g</small>'}</span>
     <span class="v${r.w?'':' zero'}">${fmt(r.w)}<small>ml</small></span>
     <span class="v${r.p?'':' zero'}">${r.p}<small>次</small>${r.bad?`<button type="button" class="warnBtn" data-warn="${r.k}" aria-label="查看不正常的 Poop">⚠️</button>`:''}</span></li>`}).join('')
@@ -896,6 +915,9 @@ function render(){
   const OLD={沒精神:'懶洋洋',沒電:'懶洋洋',普通:'正常',不錯:'正常',很好:'過動',滿電:'過動'};
   const WX=[['🌧️','雨天'],['☁️','陰天'],['☀️','晴天']];
   const di=moods[day]||{};
+  if(document.activeElement!==$('dayNote'))$('dayNote').value=di.note||'';
+  $('dayNote').placeholder=day===today?'📝 Notes for today…':'📝 Notes for this day…';
+  $('dayNote').hidden=view!=='day';
   const mv=OLD[di.mood]||di.mood, wv=di.weather;
   const pick=(L,v)=>{const m=L.find(x=>x[1]===v);return m?m[1]:'—'};
   $('moodTxt').textContent=pick(MOODS,mv);
@@ -919,7 +941,7 @@ function render(){
       <div><div class="what">${esc([x.kind,[x.brand,x.product].filter(Boolean).join(' '),x.flavor].filter(Boolean).join('・')||'未命名')}${x.store==='冷凍'?' <span title="冷凍" aria-label="冷凍">🧊</span>':''}　<span class="q">${esc(x.qty)} ${esc(x.unit||'包')}</span></div>
       <div class="note ${i.c}">${esc(i.t)}</div>${x.note?`<div class="note">${esc(x.note)}</div>`:''}</div>
       <div class="act"><button class="txt" data-sopen="${esc(x.id)}" title="拿一${esc(x.unit||'包')}出來開封">開封</button><button data-sedit="${esc(x.id)}" aria-label="編輯" title="編輯">✏️</button><button data-sdel="${esc(x.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`}).join('')
-    :`<li class="empty" style="display:block">還沒有庫存紀錄</li>`;
+    :`<li class="empty" style="display:block"><span class="ei" aria-hidden="true">📦</span>庫存是空的，按「＋ 新增」記下家裡的存貨</li>`;
 
   const isToday=day===today;
   const doneDay=o=>o.doneAt?dkey(new Date(o.doneAt)):null;
@@ -932,7 +954,7 @@ function render(){
   $('openList').innerHTML=os.length?os.map(o=>`<li class="${doneOn(o)?'done':''}"><div class="dot food">${mIcon(o.meal)}</div>
       <div><div class="what">${esc([o.kind,[o.brand,o.product].filter(Boolean).join(' '),o.flavor].filter(Boolean).join('・')||'未命名')}${o.store==='冷藏'?' <span title="冷藏" aria-label="冷藏">❄️</span>':o.store==='冷凍'?' <span title="冷凍" aria-label="冷凍">🧊</span>':''}</div><div class="note">${esc(doneOn(o)?(isToday?doneTxt(o):openTxt(o.date,day)+'・這天吃完'):openTxt(o.date,day))}</div></div>
       <div class="act"><button data-odone="${esc(o.id)}" aria-label="${o.doneAt?'取消吃完':'吃完了'}" title="${o.doneAt?'取消吃完':'吃完了'}">✅</button><button data-oedit="${esc(o.id)}" aria-label="編輯" title="編輯">✏️</button><button data-odel="${esc(o.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`).join('')
-    :`<li class="empty" style="display:block">${isToday?'還沒有開封紀錄':'這天沒有開封中的食物'}</li>`;
+    :`<li class="empty" style="display:block"><span class="ei" aria-hidden="true">🫙</span>${isToday?'目前沒有開封中的食物':'這天沒有開封中的食物'}</li>`;
 
   const ln=(desc,amt)=>`<div class="ln">${desc?`<span class="d">${esc(desc)}</span>`:''}${amt?`<b>${esc(amt)}</b>`:''}</div>`;
   const lines=x=>{
@@ -968,9 +990,10 @@ function render(){
       <div class="act"><button data-edit="${esc(x.id)}" aria-label="編輯" title="編輯">✏️</button><button data-del="${esc(x.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`};
   const empty=t=>`<li class="empty" style="display:block">${mode==='wait'?'載入中…':t}</li>`;
   const eats=items.filter(x=>x.type==='food'), waters=items.filter(x=>x.type==='water');
-  $('list').innerHTML=eats.length?eats.map(row).join(''):empty('這天還沒有 Food 紀錄');
-  $('waterList').innerHTML=waters.length?waters.map(row).join(''):empty('這天還沒有 Water 紀錄');
-  $('poopList').innerHTML=poops.length?poops.map(row).join(''):empty('這天還沒有 Poop 紀錄');
+  const emptyI=(ic,a,b)=>`<li class="empty" style="display:block">${mode==='wait'?'載入中…':`<span class="ei" aria-hidden="true">${ic}</span>${isToday?a:b}`}</li>`;
+  $('list').innerHTML=eats.length?eats.map(row).join(''):emptyI('🥣','今天還沒吃東西','這天沒有 Food 紀錄');
+  $('waterList').innerHTML=waters.length?waters.map(row).join(''):emptyI('💧','今天還沒記錄喝水','這天沒有 Water 紀錄');
+  $('poopList').innerHTML=poops.length?poops.map(row).join(''):emptyI('💩','今天還沒有 Poop','這天沒有 Poop 紀錄');
 
 }
 
@@ -1172,6 +1195,13 @@ $('poopSeg').onclick=e=>{const v=e.target.dataset.v;if(v){form.state=v;setSeg('p
 $('pColorSeg').onclick=e=>{const v=e.target.dataset.v;if(v){form.color=v;setSeg('pColorSeg',v)}};
 $('addPoop').onclick=()=>openEntry('poop');
 $('moods').onclick=e=>{const b=e.target.closest('[data-mood]');if(!b)return;const v=b.dataset.mood;putDay(day,'mood',b.getAttribute('aria-pressed')==='true'?'':v)};
+let noteT=0,noteDay=null;
+const saveNote=()=>{clearTimeout(noteT);const d=noteDay||day;const v=$('dayNote').value.trim();if((moods[d]||{}).note!==v&&(v||(moods[d]||{}).note))putDay(d,'note',v)};
+$('dayNote').addEventListener('focus',()=>{noteDay=day});
+$('dayNote').addEventListener('input',()=>{noteDay=noteDay||day;clearTimeout(noteT);noteT=setTimeout(saveNote,1200)});
+$('dayNote').addEventListener('change',saveNote);
+$('dayNote').addEventListener('blur',()=>{saveNote();noteDay=null});
+$('dayNote').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('dayNote').blur()}});
 $('wxs').onclick=e=>{const b=e.target.closest('[data-wx]');if(!b)return;const v=b.dataset.wx;putDay(day,'weather',b.getAttribute('aria-pressed')==='true'?'':v)};
 $('slotSeg').onclick=e=>{const v=e.target.dataset.v;if(v){form.slot=v;setSeg('slotSeg',v);$('eTime').value=v==='早餐'?'07:05':'19:30'}};
 $('unitSeg').onclick=e=>{const v=e.target.dataset.v;if(v){form.unit=v;paintForm()}};
@@ -1564,6 +1594,76 @@ $('importFile').onchange=async e=>{
     flash('已匯入',true);
   });
 };
+
+/* ---------- 天氣自動帶入（Open-Meteo） ---------- */
+{const dr=$('dayRow');const sec=document.createElement('section');sec.className='tempRow';sec.id='tempRow';sec.hidden=true;
+ sec.innerHTML='<div class="tHead"><span class="lab">氣溫</span><span class="tRange" id="tRange"></span></div><svg id="tChart" role="img" aria-label="各時段氣溫"></svg>';
+ dr.after(sec);}
+let tDrawn=null;
+function drawTemp(info,isToday){
+  const svg=$('tChart'),W=svg.clientWidth||320,Hh=96,pt=22,pb=22;
+  const hrs=info.hours;const vals=hrs.filter(v=>v!=null);if(!vals.length){svg.innerHTML='';return}
+  const mn=Math.min(...vals),mx=Math.max(...vals),r0=Math.max(2,mx-mn),lo=mn-r0*.45,hi=mx+r0*.1,sp=hi-lo;
+  const x=h=>8+(W-16)*h/23,y=v=>pt+(Hh-pt-pb)*(1-(v-lo)/sp);
+  let d='';hrs.forEach((v,h)=>{if(v!=null)d+=(d?'L':'M')+x(h).toFixed(1)+','+y(v).toFixed(1)});
+  const area=d+'L'+x(23)+','+(Hh-pb)+'L'+x(0)+','+(Hh-pb)+'Z';
+  let lab='';for(let h=0;h<24;h+=3){const v=hrs[h];if(v==null)continue;
+    lab+=`<circle cx="${x(h)}" cy="${y(v)}" r="2.5" class="tDot"/><text x="${x(h)}" y="${y(v)-7}" class="tVal">${Math.round(v)}°</text><text x="${x(h)}" y="${Hh-4}" class="tHr">${h}時</text>`}
+  let now='';if(isToday){const n=new Date(),hx=x(n.getHours()+n.getMinutes()/60);now=`<line x1="${hx}" x2="${hx}" y1="${pt-6}" y2="${Hh-pb}" class="tNow"/>`}
+  svg.setAttribute('viewBox','0 0 '+W+' '+Hh);svg.setAttribute('height',Hh);
+  svg.innerHTML=`<path d="${area}" class="tArea"/>${now}<path d="${d}" class="tLine"/>${lab}`;
+}
+async function renderTemp(){
+  const sec=$('tempRow');
+  if(!wxCfg||view!=='day'){sec.hidden=true;return}
+  let m;try{m=await wxFetch()}catch(e){sec.hidden=true;return}
+  const info=m[day];if(!info||info.max==null){sec.hidden=true;return}
+  sec.hidden=false;
+  $('tRange').textContent=Math.round(info.min)+'° – '+Math.round(info.max)+'°';
+  drawTemp(info,day===dkey(new Date()));tDrawn=info;
+}
+try{new ResizeObserver(()=>{if(tDrawn&&!$('tempRow').hidden)drawTemp(tDrawn,day===dkey(new Date()))}).observe($('tempRow'))}catch(e){}
+const WXK='parktick-wx';let wxCfg=null;try{wxCfg=JSON.parse(localStorage.getItem(WXK)||'null')}catch(e){}
+let wxSkip=new Set();try{wxSkip=new Set(JSON.parse(localStorage.getItem('parktick-wx-skip')||'[]'))}catch(e){}
+let wxCache=null,wxFetching=null,wxT=0;
+const wmo=c=>c==null?'':c<=1?'晴天':c<=48?'陰天':'雨天';
+function wxStatus(t){$('wxStatus').textContent=t||(wxCfg?'✓ 地點：'+wxCfg.name+'（沒選天氣的日子會自動帶入）':'尚未設定地點，天氣需要自己選')}
+function setWx(c){wxCfg=c;wxCache=null;try{c?localStorage.setItem(WXK,JSON.stringify(c)):localStorage.removeItem(WXK)}catch(e){}wxStatus();$('wxResults').innerHTML='';render()}
+async function wxFetch(){
+  if(wxCache)return wxCache;if(wxFetching)return wxFetching;
+  wxFetching=fetch('https://api.open-meteo.com/v1/forecast?latitude='+wxCfg.lat+'&longitude='+wxCfg.lon+'&daily=weather_code,temperature_2m_max,temperature_2m_min&hourly=temperature_2m&timezone=auto&past_days=92&forecast_days=1')
+    .then(r=>r.ok?r.json():Promise.reject(new Error('天氣服務暫時無法連線')))
+    .then(j=>{const m={};const D=j.daily||{},H=j.hourly||{};
+      (D.time||[]).forEach((t,i)=>m[t]={code:(D.weather_code||[])[i],max:(D.temperature_2m_max||[])[i],min:(D.temperature_2m_min||[])[i],hours:[]});
+      (H.time||[]).forEach((t,i)=>{const k=t.slice(0,10),h=+t.slice(11,13);if(m[k])m[k].hours[h]=(H.temperature_2m||[])[i]});
+      wxCache=m;return m})
+    .finally(()=>{wxFetching=null});
+  return wxFetching;
+}
+async function autoWeather(){
+  if(!wxCfg||view!=='day')return;const d=day;
+  if((moods[d]||{}).weather||wxSkip.has(d))return;
+  try{const m=await wxFetch();const v=wmo(m[d]&&m[d].code);if(v&&day===d&&!(moods[d]||{}).weather){putDay(d,'weather',v);putDay(d,'wxAuto','1')}}catch(e){}
+}
+{const _render=render;render=function(){_render();renderTemp();try{if(view==='day'&&(moods[day]||{}).wxAuto&&(moods[day]||{}).weather)$('wxTxt').textContent=moods[day].weather+'・自動'}catch(e){}clearTimeout(wxT);wxT=setTimeout(autoWeather,400)}}
+$('wxs').addEventListener('click',e=>{if(!e.target.closest('[data-wx]'))return;wxSkip.add(day);try{localStorage.setItem('parktick-wx-skip',JSON.stringify([...wxSkip].slice(-400)))}catch(err){}if((moods[day]||{}).wxAuto)putDay(day,'wxAuto','')},true);
+$('wxGeo').onclick=()=>{
+  if(!navigator.geolocation){wxStatus('這個瀏覽器不支援定位，請改用城市搜尋');return}
+  wxStatus('定位中…');
+  navigator.geolocation.getCurrentPosition(p=>setWx({lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3),name:'目前位置'}),()=>wxStatus('沒有取得定位權限，請改用城市搜尋'),{timeout:10000});
+};
+$('wxOff').onclick=()=>setWx(null);
+async function wxSearch(){
+  const q=$('wxCity').value.trim();if(!q)return;wxStatus('搜尋中…');
+  try{const r=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=zh&format=json&name='+encodeURIComponent(q));const j=await r.json();const R=j.results||[];
+    window._wxR=R;$('wxResults').innerHTML=R.map((x,i)=>`<button type="button" data-wxr="${i}">${esc([x.name,x.admin1,x.country].filter(Boolean).join('・'))}</button>`).join('');
+    wxStatus(R.length?'選一個地點：':'找不到這個地點，換個寫法試試');
+  }catch(e){wxStatus('搜尋失敗，請稍後再試')}
+}
+$('wxSearch').onclick=wxSearch;
+$('wxCity').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();wxSearch()}});
+$('wxResults').onclick=e=>{const b=e.target.closest('[data-wxr]');if(!b)return;const x=(window._wxR||[])[+b.dataset.wxr];if(x)setWx({lat:x.latitude,lon:x.longitude,name:[x.name,x.admin1].filter(Boolean).join('・')})};
+$('openSettings').addEventListener('click',()=>wxStatus());
 
 /* ---------- start ---------- */
 mode='local';
