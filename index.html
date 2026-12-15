@@ -89,6 +89,14 @@ body{padding-bottom:96px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .stat .lab{color:var(--sub);font-size:14px}
 .stat .num{font-size:clamp(34px,7vw,48px);margin:6px 0 2px}
+.stat .num .pl{font-size:.6em;color:var(--sub);margin:0 .12em;vertical-align:.12em}
+#foodTotal{white-space:nowrap}
+#foodTotal.two{font-size:.72em}
+.kn{white-space:nowrap}
+.ks{font-size:11px;line-height:0;vertical-align:1.15em;margin-inline-end:1px}
+#foodTotal.two .ks{font-size:10px}
+@media(max-width:520px){#daySum{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}#foodTotal.two{font-size:.62em}#foodTotal.two+small{font-size:14px;margin-inline-start:2px}}
+.stat .num{white-space:nowrap}
 .stat .num small{font-size:18px;color:var(--sub);margin-inline-start:4px}
 .bar{height:4px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:12px}
 .bar i{display:block;height:100%;border-radius:4px;transition:width .4s}
@@ -104,7 +112,7 @@ body{padding-bottom:96px}
 
   <section class="sum" id="daySum" aria-label="今日總計">
     <div class="stat">
-      <div class="lab">Food</div>
+      <div class="lab">Food・飼料</div>
       <div class="num"><span id="foodTotal">0</span><small>g</small></div>
       <div class="bar"><i id="foodBar" style="background:var(--food);width:0"></i></div>
       <div class="meta" id="foodMeta"></div>
@@ -191,13 +199,13 @@ h2{font-size:17px;margin-bottom:12px}
 </style>
   <section id="period" hidden>
     <div class="sum">
-      <div class="stat"><div class="lab">Food 平均</div><div class="num"><span id="pFood">0</span><small>g/天</small></div><div class="meta" id="pFoodMeta"></div></div>
+      <div class="stat"><div class="lab">飼料平均</div><div class="num"><span id="pFood">0</span><small>g/天</small></div><div class="meta" id="pFoodMeta"></div></div>
       <div class="stat"><div class="lab">Water 平均</div><div class="num"><span id="pWater">0</span><small>ml/天</small></div><div class="meta" id="pWaterMeta"></div></div>
       <div class="stat"><div class="lab">Poop</div><div class="num"><span id="pPoop">0</span><small>次</small></div><div class="meta" id="pPoopMeta"></div></div>
     </div>
     <div class="cols">
       <h2 id="pTitle">每日紀錄</h2>
-      <div class="phead"><span>日期</span><span>精神 天氣</span><span>Food</span><span>Water</span><span>Poop</span></div>
+      <div class="phead"><span>日期</span><span>精神 天氣</span><span>飼料</span><span>Water</span><span>Poop</span></div>
       <ul class="list" id="pList"></ul>
       <p class="tip">點任一天可以看那天的詳細紀錄。</p>
     </div>
@@ -380,11 +388,12 @@ h2{font-size:17px;margin-bottom:12px}
       </div>
     </div>
     <div class="fld" id="oKindFld"><span class="l">種類</span><div class="seg" id="oKindSeg"></div></div>
-    <datalist id="oBrandList"></datalist><datalist id="oProductList"></datalist>
+    <datalist id="flavorList"></datalist><datalist id="oBrandList"></datalist><datalist id="oProductList"></datalist>
     <div class="row2">
       <div class="fld"><label for="oBrand">品牌</label><input id="oBrand" type="text" maxlength="40" list="oBrandList" autocomplete="off"></div>
       <div class="fld"><label for="oProduct">品名</label><input id="oProduct" type="text" maxlength="60" list="oProductList" autocomplete="off"></div>
     </div>
+    <div class="fld" id="oFlavorFld"><label for="oFlavor">口味</label><input id="oFlavor" type="text" maxlength="30" list="flavorList" autocomplete="off" placeholder="例：原味、起司、雞肉"></div>
     <div class="fld"><span class="l">保存方式</span>
       <div class="seg" id="oStoreSeg">
         <button type="button" data-v="常溫">常溫</button>
@@ -414,6 +423,7 @@ h2{font-size:17px;margin-bottom:12px}
       <div class="fld"><label for="sBrand">品牌</label><input id="sBrand" type="text" maxlength="40" list="sBrandList" autocomplete="off"></div>
       <div class="fld"><label for="sProduct">品名</label><input id="sProduct" type="text" maxlength="60" list="sProductList" autocomplete="off"></div>
     </div>
+    <div class="fld" id="sFlavorFld"><label for="sFlavor">口味</label><input id="sFlavor" type="text" maxlength="30" list="flavorList" autocomplete="off" placeholder="例：原味、起司、雞肉"></div>
     <div class="fld"><span class="l">保存方式</span>
       <div class="seg" id="sStoreSeg">
         <button type="button" data-v="常溫">常溫</button>
@@ -491,7 +501,7 @@ h2{font-size:17px;margin-bottom:12px}
         <button type="button" class="ghost" id="exportBtn">匯出資料</button>
         <label class="ghost fileBtn">匯入資料<input type="file" id="importFile" accept=".json,application/json" hidden></label>
       </div>
-      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 10:08</p>
+      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 10:16</p>
     </div>
   </form>
 </div>
@@ -716,6 +726,16 @@ const mealOf=x=>x.meal||(x.kind==='零食'?'零食':'正餐');
 const KINDS={正餐:['飼料','鮮食','副食','罐頭'],零食:['啃咬','嗅聞']};
 const kindOf=x=>{const k=x.kind||'';if(mealOf(x)==='零食')return KINDS.零食.includes(k)?k:'';return k==='乾飼料'?'飼料':k==='濕食'?'罐頭':k};
 const itemsOf=x=>Array.isArray(x.foods)&&x.foods.length>1?x.foods.map(i=>({...i,unit:i.unit||(mealOf(x)==='正餐'?'g':unitOf(x))})):[{amount:+x.amount||0,unit:unitOf(x)}];
+function kibble(d){
+  const r={早餐:0,晚餐:0};
+  for(const x of logs){
+    if(x.day!==d||x.type!=='food'||mealOf(x)!=='正餐')continue;
+    const slot=x.slot||(new Date(x.ts).getHours()<15?'早餐':'晚餐');
+    const its=Array.isArray(x.foods)&&x.foods.length>1?x.foods:[{kind:kindOf(x),amount:+x.amount||0,unit:'g'}];
+    for(const i of its)if((i.kind||'')==='飼料'&&(i.unit||'g')==='g')r[slot]=(r[slot]||0)+(+i.amount||0);
+  }
+  return r;
+}
 const sum=(d,t)=>logs.filter(x=>x.day===d&&x.type===t).reduce((a,x)=>t==='water'?a+(+x.amount||0):a+itemsOf(x).filter(i=>i.unit==='g').reduce((b,i)=>b+(+i.amount||0),0),0);
 const fmt=n=>Math.round(n*10)/10;
 const mIcon=(m=>m==='零食'?'🦴':m==='保健品'?'💪':m==='藥品'?'💊':'🥣');
@@ -741,7 +761,7 @@ function renderPeriod(today){
   $('pTitle').textContent=view==='week'?'這週每天':'這個月每天';
   const MO={懶洋洋:'🪫',沒電:'🪫',沒精神:'🪫',正常:'🔋',普通:'🔋',不錯:'🔋',過動:'⚡',滿電:'⚡',很好:'⚡'};
   const WXE={雨天:'🌧️',陰天:'☁️',晴天:'☀️'};
-  const rows=days.map(k=>{const P=logs.filter(x=>x.day===k&&x.type==='poop');return {k,f:sum(k,'food'),w:sum(k,'water'),p:P.length,bad:P.filter(x=>x.state&&x.state!=='正常').length,fc:logs.some(x=>x.day===k&&x.type==='food'),wc:logs.some(x=>x.day===k&&x.type==='water'),m:moods[k]||{}}});
+  const rows=days.map(k=>{const P=logs.filter(x=>x.day===k&&x.type==='poop');const kb=kibble(k);return {k,f:kb.早餐+kb.晚餐,w:sum(k,'water'),p:P.length,bad:P.filter(x=>x.state&&x.state!=='正常').length,fc:kb.早餐+kb.晚餐>0,wc:logs.some(x=>x.day===k&&x.type==='water'),m:moods[k]||{}}});
   const fd=rows.filter(r=>r.fc), wd=rows.filter(r=>r.wc);
   const tf=rows.reduce((s,r)=>s+r.f,0), tw=rows.reduce((s,r)=>s+r.w,0), tp=rows.reduce((s,r)=>s+r.p,0), tb=rows.reduce((s,r)=>s+r.bad,0);
   $('pFood').textContent=fd.length?fmt(Math.round(tf/fd.length)):0;
@@ -776,8 +796,12 @@ function render(){
   }
   $('listTitle').textContent=day===today?'Today':(d.getMonth()+1)+'/'+d.getDate();
 
-  const ft=sum(day,'food'), wt=sum(day,'water');
-  $('foodTotal').textContent=fmt(ft);$('waterTotal').textContent=fmt(wt);
+  const kb=kibble(day), ft=kb.早餐+kb.晚餐, wt=sum(day,'water');
+  const kn=(ic,v)=>'<span class="kn"><span class="ks" aria-hidden="true">'+ic+'</span>'+fmt(v)+'</span>';
+  $('foodTotal').innerHTML=kb.早餐&&kb.晚餐?kn('☀️',kb.早餐)+'<span class="pl">+</span>'+kn('🌙',kb.晚餐):kb.早餐?kn('☀️',kb.早餐):kb.晚餐?kn('🌙',kb.晚餐):'0';
+  $('foodTotal').setAttribute('aria-label',[kb.早餐&&'早餐 '+fmt(kb.早餐)+' 克',kb.晚餐&&'晚餐 '+fmt(kb.晚餐)+' 克'].filter(Boolean).join('、')||'0 克');
+  $('foodTotal').classList.toggle('two',!!(kb.早餐&&kb.晚餐));
+  $('waterTotal').textContent=fmt(wt);
   const fg=+dog.foodGoal||0, wg=+dog.waterGoal||0;
   $('foodBar').style.width=(fg?Math.min(100,ft/fg*100):0)+'%';
   $('waterBar').style.width=(wg?Math.min(100,wt/wg*100):0)+'%';
@@ -786,7 +810,7 @@ function render(){
   const cnt=(meal,us)=>us.map(u=>{const n=items.filter(x=>x.type==='food'&&mealOf(x)===meal).reduce((a,x)=>a+itemsOf(x).filter(i=>i.unit===u).reduce((b,i)=>b+(+i.amount||0),0),0);return n?fmt(n)+' '+u:''}).filter(Boolean);
   const pcs=cnt('零食',['根','片']), sup=cnt('保健品',['顆','匙']);
   const nS=items.reduce((a,x)=>a+((x.supps||[]).length),0), nM=items.reduce((a,x)=>a+((x.meds||[]).length),0);
-  $('foodMeta').textContent=[fg&&'目標 '+fg+' g（'+Math.round(ft/fg*100)+'%）',mc&&'正餐 '+mc+' 餐',pcs.length&&'零食 '+pcs.join('、'),sup.length&&'保健品 '+sup.join('、'),nS&&'保健品 '+nS+' 項',nM&&'藥品 '+nM+' 項'].filter(Boolean).join('・');
+  $('foodMeta').textContent=fg?'共 '+fmt(ft)+' g・目標 '+fg+' g（'+Math.round(ft/fg*100)+'%）':'';
   $('waterMeta').textContent=[wg&&'目標 '+wg+' ml（'+Math.round(wt/wg*100)+'%）',wc&&'換水 '+wc+' 次'].filter(Boolean).join('・');
 
   const lastOf=t=>logs.filter(x=>x.type===t).sort((a,b)=>b.ts-a.ts)[0];
@@ -819,7 +843,7 @@ function render(){
   const soon=ss.filter(x=>{const i=expInfo(x.exp);return i.n!=null&&i.n<=30}).length;
   $('stockCnt').textContent=ss.length?ss.length+' 項'+(soon?'・'+soon+' 項快到期':''):'';
   $('stockList').innerHTML=ss.length?ss.map(x=>{const i=expInfo(x.exp);return `<li><div class="dot food">${mIcon(x.meal)}</div>
-      <div><div class="what">${esc([x.kind,[x.brand,x.product].filter(Boolean).join(' ')].filter(Boolean).join('・')||'未命名')}${x.store==='冷凍'?' <span title="冷凍" aria-label="冷凍">🧊</span>':''}　<span class="q">${esc(x.qty)} ${esc(x.unit||'包')}</span></div>
+      <div><div class="what">${esc([x.kind,[x.brand,x.product].filter(Boolean).join(' '),x.flavor].filter(Boolean).join('・')||'未命名')}${x.store==='冷凍'?' <span title="冷凍" aria-label="冷凍">🧊</span>':''}　<span class="q">${esc(x.qty)} ${esc(x.unit||'包')}</span></div>
       <div class="note ${i.c}">${esc(i.t)}</div>${x.note?`<div class="note">${esc(x.note)}</div>`:''}</div>
       <div class="act"><button class="txt" data-sopen="${esc(x.id)}" title="拿一${esc(x.unit||'包')}出來開封">開封</button><button data-sedit="${esc(x.id)}" aria-label="編輯" title="編輯">✏️</button><button data-sdel="${esc(x.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`}).join('')
     :`<li class="empty" style="display:block">還沒有庫存紀錄</li>`;
@@ -828,7 +852,7 @@ function render(){
   const act=os.filter(o=>!o.doneAt).length;
   $('openCnt').textContent=act?act+' 包':'';
   $('openList').innerHTML=os.length?os.map(o=>`<li class="${o.doneAt?'done':''}"><div class="dot food">${mIcon(o.meal)}</div>
-      <div><div class="what">${esc([o.kind,[o.brand,o.product].filter(Boolean).join(' ')].filter(Boolean).join('・')||'未命名')}${o.store==='冷藏'?' <span title="冷藏" aria-label="冷藏">❄️</span>':o.store==='冷凍'?' <span title="冷凍" aria-label="冷凍">🧊</span>':''}</div><div class="note">${esc(o.doneAt?doneTxt(o):openTxt(o.date))}</div></div>
+      <div><div class="what">${esc([o.kind,[o.brand,o.product].filter(Boolean).join(' '),o.flavor].filter(Boolean).join('・')||'未命名')}${o.store==='冷藏'?' <span title="冷藏" aria-label="冷藏">❄️</span>':o.store==='冷凍'?' <span title="冷凍" aria-label="冷凍">🧊</span>':''}</div><div class="note">${esc(o.doneAt?doneTxt(o):openTxt(o.date))}</div></div>
       <div class="act"><button data-odone="${esc(o.id)}" aria-label="${o.doneAt?'取消吃完':'吃完了'}" title="${o.doneAt?'取消吃完':'吃完了'}">✅</button><button data-oedit="${esc(o.id)}" aria-label="編輯" title="編輯">✏️</button><button data-odel="${esc(o.id)}" aria-label="刪除" title="刪除">🗑️</button></div></li>`).join('')
     :`<li class="empty" style="display:block">還沒有開封紀錄</li>`;
 
@@ -1137,7 +1161,13 @@ function oLists(){
   $('oBrandList').innerHTML=u(c.map(x=>x.brand)).map(v=>`<option value="${esc(v)}">`).join('');
   $('oProductList').innerHTML=u(c.filter(x=>!b||x.brand===b).map(x=>x.product)).map(v=>`<option value="${esc(v)}">`).join('');
 }
+function paintFlavor(pre,meal){
+  $(pre+'FlavorFld').style.display=meal==='零食'?'':'none';
+  const fl=[...new Set(opens.concat(stock).map(x=>x.flavor).filter(Boolean))];
+  $('flavorList').innerHTML=fl.map(v=>`<option value="${esc(v)}">`).join('');
+}
 function paintKind(pre,meal,kind){
+  paintFlavor(pre,meal);
   const KL=KINDS[meal];$(pre+'KindFld').style.display=KL?'':'none';
   $(pre+'KindSeg').innerHTML=KL?KL.map(v=>`<button type="button" data-v="${v}" aria-pressed="${v===kind}">${v}</button>`).join(''):'';
 }
@@ -1146,7 +1176,7 @@ let oKind='飼料',sKind='飼料';
 const defKind=m=>m==='正餐'?'飼料':'';
 function openOpen(o){
   oEditing=o||null;oMeal=o?o.meal:'正餐';oKind=o?(o.kind||''):defKind(oMeal);paintKind('o',oMeal,oKind);
-  $('oBrand').value=o?o.brand:'';$('oProduct').value=o?o.product:'';$('oDate').value=o?o.date:dkey(new Date());
+  $('oBrand').value=o?o.brand:'';$('oProduct').value=o?o.product:'';$('oFlavor').value=o&&o.flavor||'';$('oDate').value=o?o.date:dkey(new Date());
   oStore=o&&(o.store==='冷藏'||o.store==='冷凍')?o.store:'常溫';setSeg('oStoreSeg',oStore);
   setSeg('oMealSeg',oMeal);oLists();
   $('openOv').classList.add('on');setTimeout(()=>$('oBrand').focus(),50);
@@ -1155,7 +1185,7 @@ $('addOpen').onclick=e=>{e.preventDefault();e.stopPropagation();openOpen()};
 try{if(localStorage.getItem('parktick-opens')==='closed')$('opensBox').open=false}catch(e){}
 $('opensBox').addEventListener('toggle',()=>{try{localStorage.setItem('parktick-opens',$('opensBox').open?'open':'closed')}catch(e){}});
 $('oKindSeg').onclick=e=>{const v=e.target.dataset.v;if(v){oKind=kindClick('o',oMeal,oKind,v);paintKind('o',oMeal,oKind)}};
-$('oMealSeg').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==oMeal){oMeal=v;oKind=defKind(v);paintKind('o',v,oKind);$('oBrand').value='';$('oProduct').value='';setSeg('oMealSeg',v);oLists()}};
+$('oMealSeg').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==oMeal){oMeal=v;oKind=defKind(v);$('oFlavor').value='';paintKind('o',v,oKind);$('oBrand').value='';$('oProduct').value='';setSeg('oMealSeg',v);oLists()}};
 $('oStoreSeg').onclick=e=>{const v=e.target.dataset.v;if(v){oStore=v;setSeg('oStoreSeg',v)}};
 $('oBrand').addEventListener('input',oLists);
 $('oProduct').addEventListener('input',()=>{
@@ -1166,7 +1196,7 @@ $('oProduct').addEventListener('input',()=>{
 $('cancelOpen').onclick=()=>close('openOv');
 $('openForm').addEventListener('submit',ev=>{
   ev.preventDefault();
-  const o={...(oEditing&&oEditing.doneAt?{doneAt:oEditing.doneAt}:{}),id:oEditing?oEditing.id:uid(),meal:oMeal,kind:KINDS[oMeal]?oKind:'',store:oStore,brand:$('oBrand').value.trim(),product:$('oProduct').value.trim(),date:$('oDate').value};
+  const o={...(oEditing&&oEditing.doneAt?{doneAt:oEditing.doneAt}:{}),id:oEditing?oEditing.id:uid(),meal:oMeal,kind:KINDS[oMeal]?oKind:'',store:oStore,brand:$('oBrand').value.trim(),product:$('oProduct').value.trim(),flavor:oMeal==='零食'?$('oFlavor').value.trim():'',date:$('oDate').value};
   if(!o.brand&&!o.product){$('oBrand').focus();return}
   const i=opens.findIndex(x=>x.id===o.id);if(i>=0)opens[i]=o;else opens.push(o);
   close('openOv');putOpens();flash(oEditing?'已更新':'已新增開封紀錄');oEditing=null;
@@ -1216,7 +1246,7 @@ function openStock(x){
   sStore=x&&x.store==='冷凍'?'冷凍':'常溫';setSeg('sStoreSeg',sStore);
   $('sMfg').value=x&&x.mfg||'';$('sLife').value=x&&x.life||'';sLifeUnit=x&&x.lifeUnit||'m';setSeg('sLifeSeg',sLifeUnit);
   setExpMode(x&&x.mfg&&x.life?'calc':'date');
-  $('sBrand').value=x?x.brand:'';$('sProduct').value=x?x.product:'';$('sQty').value=x?x.qty:1;$('sExp').value=x?x.exp||'':'';$('sNote').value=x?x.note||'':'';
+  $('sBrand').value=x?x.brand:'';$('sProduct').value=x?x.product:'';$('sFlavor').value=x&&x.flavor||'';$('sQty').value=x?x.qty:1;$('sExp').value=x?x.exp||'':'';$('sNote').value=x?x.note||'':'';
   setSeg('sMealSeg',sMeal);setSeg('sUnitSeg',sUnit);sLists();
   $('stOv').classList.add('on');setTimeout(()=>$('sBrand').focus(),50);
 }
@@ -1224,7 +1254,7 @@ $('addStock').onclick=e=>{e.preventDefault();e.stopPropagation();openStock()};
 try{if(localStorage.getItem('parktick-stock')==='closed')$('stockBox').open=false}catch(e){}
 $('stockBox').addEventListener('toggle',()=>{try{localStorage.setItem('parktick-stock',$('stockBox').open?'open':'closed')}catch(e){}});
 $('sKindSeg').onclick=e=>{const v=e.target.dataset.v;if(v){sKind=kindClick('s',sMeal,sKind,v);paintKind('s',sMeal,sKind)}};
-$('sMealSeg').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==sMeal){sMeal=v;sKind=defKind(v);paintKind('s',v,sKind);$('sBrand').value='';$('sProduct').value='';setSeg('sMealSeg',v);sLists()}};
+$('sMealSeg').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==sMeal){sMeal=v;sKind=defKind(v);$('sFlavor').value='';paintKind('s',v,sKind);$('sBrand').value='';$('sProduct').value='';setSeg('sMealSeg',v);sLists()}};
 $('sUnitSeg').onclick=e=>{const v=e.target.dataset.v;if(v){sUnit=v;setSeg('sUnitSeg',v)}};
 $('sBrand').addEventListener('input',sLists);
 $('sProduct').addEventListener('input',()=>{
@@ -1236,7 +1266,7 @@ $('cancelStock').onclick=()=>close('stOv');
 $('stForm').addEventListener('submit',ev=>{
   ev.preventDefault();
   const q=parseInt($('sQty').value,10);
-  const x={id:sEditing?sEditing.id:uid(),meal:sMeal,kind:KINDS[sMeal]?sKind:'',brand:$('sBrand').value.trim(),product:$('sProduct').value.trim(),qty:isNaN(q)?0:q,unit:sUnit,store:sStore,exp:sExpMode==='calc'?calcExp():$('sExp').value,...(sExpMode==='calc'&&calcExp()?{mfg:$('sMfg').value,life:parseInt($('sLife').value,10),lifeUnit:sLifeUnit}:{}),note:$('sNote').value.trim()};
+  const x={id:sEditing?sEditing.id:uid(),meal:sMeal,kind:KINDS[sMeal]?sKind:'',brand:$('sBrand').value.trim(),product:$('sProduct').value.trim(),flavor:sMeal==='零食'?$('sFlavor').value.trim():'',qty:isNaN(q)?0:q,unit:sUnit,store:sStore,exp:sExpMode==='calc'?calcExp():$('sExp').value,...(sExpMode==='calc'&&calcExp()?{mfg:$('sMfg').value,life:parseInt($('sLife').value,10),lifeUnit:sLifeUnit}:{}),note:$('sNote').value.trim()};
   if(!x.brand&&!x.product){$('sBrand').focus();return}
   const i=stock.findIndex(y=>y.id===x.id);if(i>=0)stock[i]=x;else stock.push(x);
   close('stOv');putStock();flash(sEditing?'已更新':'已加入庫存');sEditing=null;
@@ -1254,7 +1284,7 @@ $('stockList').onclick=e=>{
     const snap=stock.map(y=>({...y})),openId=uid();
     const left=(+x.qty||0)-1;
     stock=left>0?stock.map(y=>y.id===x.id?{...y,qty:left}:y):stock.filter(y=>y.id!==x.id);
-    opens=liveOpens().concat([{id:openId,meal:x.meal,kind:x.kind||'',store:x.store==='冷凍'?'冷凍':'常溫',brand:x.brand,product:x.product,date:dkey(new Date())}]);
+    opens=liveOpens().concat([{id:openId,meal:x.meal,kind:x.kind||'',store:x.store==='冷凍'?'冷凍':'常溫',brand:x.brand,product:x.product,flavor:x.flavor||'',date:dkey(new Date())}]);
     putStock();putOpens();
     lastUndo=()=>{stock=snap;opens=opens.filter(o=>o.id!==openId);putStock();putOpens()};
     flash('已開封一'+(x.unit||'包')+(left>0?'，庫存剩 '+left:'，庫存已用完'),true);
