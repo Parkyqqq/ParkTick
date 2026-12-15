@@ -544,11 +544,24 @@ h2{font-size:17px;margin-bottom:12px}
         <button type="button" class="ghost" id="exportBtn">匯出資料</button>
         <label class="ghost fileBtn">匯入資料<input type="file" id="importFile" accept=".json,application/json" hidden></label>
       </div>
-      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 10:42</p>
+      <p class="tip" style="margin-top:16px">網頁版本：2026-12-15 10:53</p>
     </div>
   </form>
 </div>
 
+<div class="ov" id="pwOv" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+  <div class="sheet cf">
+    <p class="cfMsg"><b id="pwTitle"></b></p>
+    <ul class="pwList" id="pwList"></ul>
+    <div class="btns"><button type="button" class="ghost" id="pwClose">關閉</button><button type="button" class="go" id="pwGo">查看當天紀錄</button></div>
+  </div>
+</div>
+<style>
+.pwList{list-style:none;margin:-6px 0 18px;padding:0;display:grid;gap:10px}
+.pwList li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:10px;align-items:baseline;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.pwList .what{font-variant-numeric:tabular-nums}
+.warnBtn{background:transparent!important;border:0!important;width:36px!important;min-height:36px;padding:0;font-size:15px;margin-inline-start:2px;cursor:pointer;vertical-align:middle}
+</style>
 <div class="ov" id="cfOv" role="alertdialog" aria-modal="true" aria-labelledby="cfMsg">
   <div class="sheet cf">
     <p id="cfMsg" class="cfMsg"></p>
@@ -821,7 +834,7 @@ function renderPeriod(today){
     <span class="em">${MO[r.m.mood]||'·'} ${WXE[r.m.weather]||'·'}</span>
     <span class="v kv${r.f?'':' zero'}">${r.f?[r.fb&&'<span class="kl"><span class="ki">☀️</span>'+fmt(r.fb)+'<small>g</small></span>',r.fd&&'<span class="kl"><span class="ki">🌙</span>'+fmt(r.fd)+'<small>g</small></span>'].filter(Boolean).join(''):'0<small>g</small>'}</span>
     <span class="v${r.w?'':' zero'}">${fmt(r.w)}<small>ml</small></span>
-    <span class="v${r.p?'':' zero'}">${r.p}<small>次</small>${r.bad?'<small>⚠️</small>':''}</span></li>`}).join('')
+    <span class="v${r.p?'':' zero'}">${r.p}<small>次</small>${r.bad?`<button type="button" class="warnBtn" data-warn="${r.k}" aria-label="查看不正常的 Poop">⚠️</button>`:''}</span></li>`}).join('')
    :`<li class="empty" style="display:block">這段期間還沒有紀錄</li>`;
 }
 function render(){
@@ -1267,7 +1280,23 @@ $('calPop').addEventListener('pointerleave',()=>{for(const x of $('calPop').quer
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('calPop').hidden)closeCal()});
 $('tabs').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==view){closeCal();view=v;if(v==='day'){const t=dkey(new Date());const{a,b}=periodDays();if(a<=t&&t<=b)day=t}render()}};
 const goDay=li=>{if(li){view='day';day=li.dataset.day;render();window.scrollTo({top:0})}};
-$('pList').onclick=e=>goDay(e.target.closest('[data-day]'));
+$('pList').onclick=e=>{
+  const wb=e.target.closest('[data-warn]');
+  if(wb){e.stopPropagation();showPoopWarn(wb.dataset.warn);return}
+  goDay(e.target.closest('[data-day]'));
+};
+let pwDay=null;
+function showPoopWarn(k){
+  pwDay=k;const D=parseKey(k);
+  const bad=logs.filter(x=>x.day===k&&x.type==='poop'&&x.state&&x.state!=='正常').sort((a,b)=>a.ts-b.ts);
+  $('pwTitle').textContent=(D.getMonth()+1)+'/'+D.getDate()+'（'+WD[D.getDay()]+'）有 '+bad.length+' 次 Poop 不太正常';
+  $('pwList').innerHTML=bad.map(x=>{const t=new Date(x.ts);return `<li><span class="what">${pad(t.getHours())}:${pad(t.getMinutes())}</span><div><div>${esc([x.pslot,x.state,x.color].filter(Boolean).join('・'))}</div>${x.note?`<div class="note">${esc(x.note)}</div>`:''}</div></li>`}).join('');
+  $('pwOv').classList.add('on');setTimeout(()=>$('pwGo').focus(),50);
+}
+$('pwClose').onclick=()=>close('pwOv');
+$('pwGo').onclick=()=>{close('pwOv');if(pwDay){view='day';day=pwDay;render();window.scrollTo({top:0})}};
+$('pwOv').addEventListener('click',e=>{if(e.target.id==='pwOv')close('pwOv')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close('pwOv')});
 $('pList').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goDay(e.target.closest('[data-day]'))}};
 
 /* ---------- 開封 ---------- */
