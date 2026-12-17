@@ -18,8 +18,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border-radius:12px;border:0}
 :focus-visible{outline:3px solid var(--water);outline-offset:2px}
 .wrap{max-width:1000px;margin:0 auto;padding:0 16px}
-:root[data-pt=light]{color-scheme:light;--bg:#ffffff;--ink:#3d3a37;--sub:#8e8781;--sun:#f4f0ec;--card:#faf8f6;--line:#ebe5df;--food:#7b4a2b;--water:#3d3a37;--food-s:#f3ebe3;--water-s:#efedeb}
+:root[data-pt=light]{color-scheme:light;--bg:#f8f6f2;--ink:#3d3a37;--sub:#8b8580;--sun:#efebe6;--card:#fcfbf9;--line:#e7e2dc;--food:#7b4a2b;--water:#3d3a37;--food-s:#cbb39c;--water-s:#efedeb}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.sugBox{position:fixed;z-index:9999;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);overflow-y:auto;overscroll-behavior:contain;padding:4px;display:none}
+.sugBox button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:10px 12px;font:inherit;font-size:15px;color:var(--ink);min-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sugBox button:hover,.sugBox button.on{background:var(--sun)}
+.sugBox mark{background:none;color:inherit;font-weight:700}
 </style>
 </head>
 <body>
@@ -165,10 +170,6 @@ body{padding-bottom:96px}
       <div class="bar"><i style="width:0"></i></div>
       <div class="meta" id="poopMeta"></div>
     </div>
-  </section>
-  <section class="stat regToday" id="regToday" hidden aria-label="保健品與藥品">
-    <div class="moodHead"><span class="lab">保健品・藥品</span><span class="bigtxt" id="regCnt"></span></div>
-    <div class="regChk" id="regChk"></div>
   </section>
 
 <style>
@@ -651,7 +652,7 @@ h2{font-size:17px;margin-bottom:12px}
       <div class="seg" id="wxTW"></div>
       </details>
     </div>
-    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-17 10:03:04</p>
+    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-17 10:25:02</p>
   </form>
 </div>
 
@@ -722,8 +723,7 @@ details.adv[open]>summary .chev{transform:rotate(180deg)}
 
 <style>
 [data-pt=light] .big{background:#3d3a37;color:#fff}
-[data-pt=light] .big.f{background:#7b4a2b}
-[data-pt=light] .banner{border-color:rgba(123,74,43,.35);background:#f7f1ec}
+[data-pt=light] .banner{border-color:rgba(123,74,43,.35);background:#f3eee8}
 [data-pt=light] .banner button{background:#3d3a37;color:#fff}
 [data-pt=light] .warn{color:#b26b12}[data-pt=light] .bad{color:#c0412f}
 [data-pt=light] .ghStatus.ok{color:#3d8a52}[data-pt=light] .ghStatus.err{color:#c0412f}
@@ -1066,20 +1066,6 @@ function render(){
       <div class="act">${(x.once??x.kind==='鮮食')&&(x.meal==='正餐'||x.meal==='零食')?`<button type="button" data-suse="${esc(x.id)}" aria-label="吃掉一${esc(x.unit||'包')}" title="吃掉一${esc(x.unit||'包')}，直接記成 Food">💫</button>`:`<button type="button" data-sopen="${esc(x.id)}" aria-label="開封一${esc(x.unit||'包')}" title="拿一${esc(x.unit||'包')}出來開封">🌟</button>`}${moreMenu('data-sedit','data-sdel',x.id)}</div></li>`}).join('')
     :`<li class="empty" style="display:block"><span class="ei" aria-hidden="true">📦</span>${stock.length?'這個分類沒有庫存':'庫存是空的，按「＋ 新增」記下家裡的存貨'}</li>`;
 
-  {
-    const showR=view==='day'&&regimen.length>0;$('regToday').hidden=!showR;
-    if(showR){
-      const slotOf=x=>x.slot||(new Date(x.ts).getHours()<15?'早餐':'晚餐');
-      const meals=logs.filter(x=>x.day===day&&x.type==='food'&&mealOf(x)==='正餐');
-      let done=0,total=0;
-      $('regChk').innerHTML=['早餐','晚餐'].map(sl=>{
-        const its=regimen.filter(r=>(r.slots||[]).includes(sl));if(!its.length)return '';
-        const ms=meals.filter(x=>slotOf(x)===sl);
-        return `<div class="rs"><b>${sl==='早餐'?'☀️':'🌙'} ${sl}</b>${its.map(r=>{const f=r.type==='med'?'meds':'supps';const ok=ms.some(x=>(x[f]||[]).some(i=>i.name===r.name));total++;if(ok)done++;
-          return `<span class="${ok?'ok':'no'}">${ok?'✅':'○'} ${esc(r.name)}</span>`}).join('')}</div>`}).join('');
-      $('regCnt').textContent=done+' / '+total;
-    }
-  }
   const isToday=day===today;
   const doneDay=o=>o.doneAt?dkey(new Date(o.doneAt)):null;
   // 選到過去的日子：顯示那天已經開封、而且那天還沒吃完的
@@ -1435,7 +1421,7 @@ $('entryForm').addEventListener('submit',ev=>{
 let rEditing=null,rType='supp',rUnit='顆',rSlots=['早餐'];
 const RU={supp:['顆','g'],med:['顆']};
 function paintReg(){
-  $('regList').innerHTML=regimen.length?regimen.map(r=>`<li><div>${r.type==='med'?'💊':'💪'} ${esc(r.name)} ${esc(fmt(+r.qty||0))} ${esc(r.unit||'顆')}<small>${esc((r.slots||[]).join('、')||'未選時段')}</small></div><button type="button" data-redit="${esc(r.id)}">編輯</button><button type="button" data-rdel="${esc(r.id)}" aria-label="刪除">×</button></li>`).join(''):'<li style="display:block;color:var(--sub);font-size:14px">還沒有設定</li>';
+  $('regList').innerHTML=regimen.length?[...regimen].sort((a,b)=>(a.type==='med'?0:1)-(b.type==='med'?0:1)).map(r=>`<li><div>${r.type==='med'?'💊':'💪'} ${esc(r.name)} ${esc(fmt(+r.qty||0))} ${esc(r.unit||'顆')}<small>${esc((r.slots||[]).join('、')||'未選時段')}</small></div><button type="button" data-redit="${esc(r.id)}">編輯</button><button type="button" data-rdel="${esc(r.id)}" aria-label="刪除">×</button></li>`).join(''):'<li style="display:block;color:var(--sub);font-size:14px">還沒有設定</li>';
 }
 function paintRForm(){
   setSeg('rTypeSeg',rType);
@@ -1800,6 +1786,54 @@ $('undo').onclick=()=>{
   if(lastUndo){const f=lastUndo;lastUndo=null;f();flash('已復原')}
   else $('toast').classList.remove('on')};
 
+/* 自訂建議選單：取代手機上 datalist 變成鍵盤選字 */
+(()=>{
+  const box=document.createElement('div');box.className='sugBox';box.setAttribute('role','listbox');document.body.appendChild(box);
+  let cur=null,hi=-1,items=[];
+  const opts=el=>{const dl=document.getElementById(el.dataset.list);return dl?[...new Set([...dl.querySelectorAll('option')].map(o=>o.value).filter(Boolean))]:[]};
+  const escH=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  function hide(){box.style.display='none';cur=null;hi=-1;items=[]}
+  function place(){
+    if(!cur)return;const r=cur.getBoundingClientRect();const vv=window.visualViewport;
+    const vh=vv?vv.height+vv.offsetTop:innerHeight,top0=vv?vv.offsetTop:0;
+    const below=vh-r.bottom-8,above=r.top-top0-8;
+    const up=below<150&&above>below;const maxH=Math.max(90,Math.min(260,up?above:below));
+    box.style.left=Math.max(6,r.left)+'px';box.style.width=Math.max(r.width,140)+'px';box.style.maxHeight=maxH+'px';
+    if(up){box.style.top='';box.style.bottom=(innerHeight-r.top+4)+'px'}else{box.style.bottom='';box.style.top=(r.bottom+4)+'px'}
+  }
+  function show(el){
+    cur=el;const q=el.value.trim().toLowerCase();
+    let all=opts(el);items=q?all.filter(v=>v.toLowerCase().includes(q)):all;
+    if(!items.length||(items.length===1&&items[0].toLowerCase()===q)){box.style.display='none';items=[];return}
+    items=items.slice(0,40);hi=-1;
+    box.innerHTML=items.map((v,i)=>{let h=escH(v);if(q){const k=v.toLowerCase().indexOf(q);h=escH(v.slice(0,k))+'<mark>'+escH(v.slice(k,k+q.length))+'</mark>'+escH(v.slice(k+q.length))}return `<button type="button" role="option" data-i="${i}">${h}</button>`}).join('');
+    box.style.display='block';box.scrollTop=0;place();
+  }
+  function pick(i){
+    const el=cur,v=items[i];if(!el||v==null)return;
+    el.value=v;hide();
+    el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  document.addEventListener('focusin',e=>{
+    const el=e.target;if(!(el instanceof HTMLInputElement))return;
+    if(el.hasAttribute('list')){el.dataset.list=el.getAttribute('list');el.removeAttribute('list')}
+    if(el.dataset.list)setTimeout(()=>{if(document.activeElement===el)show(el)},0);else if(cur&&cur!==el)hide();
+  },true);
+  document.addEventListener('click',e=>{const el=e.target;if(el instanceof HTMLInputElement&&el.dataset.list&&box.style.display!=='block')show(el)},true);
+  document.addEventListener('input',e=>{const el=e.target;if(el instanceof HTMLInputElement&&el.dataset.list&&document.activeElement===el)show(el)},true);
+  document.addEventListener('focusout',e=>{if(e.target===cur)setTimeout(()=>{if(document.activeElement!==cur)hide()},120)},true);
+  box.addEventListener('mousedown',e=>e.preventDefault());
+  box.addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)pick(+b.dataset.i)});
+  document.addEventListener('keydown',e=>{
+    if(!cur||box.style.display==='none'||e.target!==cur)return;
+    const bs=box.querySelectorAll('button');
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();hi=(hi+(e.key==='ArrowDown'?1:-1)+bs.length)%bs.length;bs.forEach((b,i)=>b.classList.toggle('on',i===hi));bs[hi].scrollIntoView({block:'nearest'})}
+    else if(e.key==='Enter'&&hi>=0){e.preventDefault();pick(hi)}
+    else if(e.key==='Escape'){e.stopPropagation();hide()}
+  },true);
+  addEventListener('scroll',e=>{if(cur&&!box.contains(e.target))place()},true);
+  addEventListener('resize',place);if(window.visualViewport){visualViewport.addEventListener('resize',place);visualViewport.addEventListener('scroll',place)}
+})();
 /* ---------- GitHub 設定畫面 ---------- */
 function fmtTime(t){const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())}
 function ghStatus(state){
