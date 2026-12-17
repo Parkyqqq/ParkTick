@@ -25,6 +25,7 @@ button{cursor:pointer;min-height:44px;border-radius:12px;border:0}
 .sugBox button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:8px;padding:10px 12px;font:inherit;font-size:15px;color:var(--ink);min-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sugBox button:hover,.sugBox button.on{background:var(--sun)}
 .sugBox mark{background:none;color:inherit;font-weight:700}
+
 </style>
 </head>
 <body>
@@ -87,7 +88,7 @@ button{cursor:pointer;min-height:44px;border-radius:12px;border:0}
   <div class="wrap">
     <div class="titleRow">
       <h1>ParkTick</h1>
-      <div class="tools"><button type="button" id="themeBtn" class="gear ic" aria-label="切換深淺色" title="切換深淺色">💡</button><button id="openSettings" class="gear ic" aria-label="狗狗設定" title="狗狗設定">🔧</button></div>
+      <div class="tools"><button type="button" id="lumpBtn" class="gear ic" aria-label="淋巴結・腫塊紀錄" title="淋巴結・腫塊紀錄">🩺</button><button type="button" id="themeBtn" class="gear ic" aria-label="切換深淺色" title="切換深淺色">💡</button><button id="openSettings" class="gear ic" aria-label="狗狗設定" title="狗狗設定">🔧</button></div>
     </div>
     <div class="banner" id="ghBanner" hidden><span id="ghBannerTxt">資料目前只存在這台裝置。</span><button type="button" id="ghBannerBtn">設定 GitHub 同步</button></div>
     <div class="seg tabs" id="tabs" role="tablist">
@@ -652,7 +653,7 @@ h2{font-size:17px;margin-bottom:12px}
       <div class="seg" id="wxTW"></div>
       </details>
     </div>
-    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-17 10:25:02</p>
+    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-17 10:49:54</p>
   </form>
 </div>
 
@@ -669,6 +670,42 @@ h2{font-size:17px;margin-bottom:12px}
 .pwList .what{font-variant-numeric:tabular-nums}
 .warnBtn{background:transparent!important;border:0!important;width:36px!important;min-height:36px;padding:0;font-size:15px;margin-inline-start:2px;cursor:pointer;vertical-align:middle}
 </style>
+<div class="ov lumpOv" id="lumpOv" role="dialog" aria-modal="true" aria-labelledby="lumpTitle">
+  <div class="sheet lumpSheet">
+    <div class="lumpHead"><h2 id="lumpTitle">🩺 淋巴結・腫塊</h2><button type="button" class="ghost" id="lumpClose">關閉</button></div>
+    <p class="lumpHint">定期量直徑（cm），看大小有沒有變化。</p>
+    <ul class="lumpList" id="lumpList"></ul>
+    <button type="button" class="addLump" id="lumpAdd">＋ 新增部位</button>
+  </div>
+</div>
+<div class="ov" id="lfOv" role="dialog" aria-modal="true" aria-labelledby="lfTitle">
+  <form class="sheet" id="lfForm">
+    <h2 id="lfTitle">新增部位</h2>
+    <div class="fld"><label for="lfName">部位名稱</label><input id="lfName" type="text" maxlength="40" required autocomplete="off" placeholder="例：左下顎淋巴結、右後腿腫塊"></div>
+    <div class="fld"><span class="l">類型</span><div class="seg" id="lfKindSeg"><button type="button" data-v="淋巴結">淋巴結</button><button type="button" data-v="腫塊">腫塊</button></div></div>
+    <div class="fld"><label for="lfNote">描述</label><input id="lfNote" type="text" maxlength="80" autocomplete="off" placeholder="例：軟、可移動、不痛"></div>
+    <div id="lfFirst">
+      <h3 class="sub">第一次測量（可以之後再填）</h3>
+      <div class="row2">
+        <div class="fld"><label for="lfD">直徑（cm）</label><input id="lfD" type="number" min="0" step="any" inputmode="decimal"></div>
+        <div class="fld"><label for="lfDay">日期</label><input id="lfDay" type="date"></div>
+      </div>
+    </div>
+    <div class="btns"><button type="button" class="ghost" id="lfCancel">取消</button><button type="submit" class="go">儲存</button></div>
+  </form>
+</div>
+<div class="ov" id="lmOv" role="dialog" aria-modal="true" aria-labelledby="lmTitle">
+  <form class="sheet" id="lmForm">
+    <h2 id="lmTitle">新增測量</h2>
+    <div class="row2">
+      <div class="fld"><label for="lmD">直徑（cm）</label><input id="lmD" type="number" min="0" step="any" inputmode="decimal" required></div>
+      <div class="fld"><label for="lmDay">日期</label><input id="lmDay" type="date" required></div>
+    </div>
+    <div class="fld"><label for="lmNote">備註</label><input id="lmNote" type="text" maxlength="80" autocomplete="off" placeholder="例：摸起來比較硬"></div>
+    <p class="lmPrev" id="lmPrev"></p>
+    <div class="btns"><button type="button" class="ghost" id="lmCancel">取消</button><button type="submit" class="go">儲存</button></div>
+  </form>
+</div>
 <div class="ov" id="cfOv" role="alertdialog" aria-modal="true" aria-labelledby="cfMsg">
   <div class="sheet cf">
     <p id="cfMsg" class="cfMsg"></p>
@@ -736,6 +773,45 @@ details.adv[open]>summary .chev{transform:rotate(180deg)}
 [data-pt=light] #moods [data-mood="正常"][aria-pressed=true]{background:rgba(90,160,110,.1);border-color:rgba(80,150,100,.55)}
 [data-pt=light] #moods [data-mood="過動"][aria-pressed=true]{background:rgba(220,150,70,.12);border-color:rgba(200,130,50,.6)}
 [data-pt=light] #wxs button[aria-pressed=true]{background:rgba(90,150,200,.1);border-color:rgba(90,150,200,.5)}
+
+#lumpOv{align-items:stretch;padding:0}
+.sheet.lumpSheet{max-width:640px;max-height:none;height:100%;border-radius:0;padding:20px 18px 40px;overflow:auto}
+@media(min-width:700px){#lumpOv{padding:24px;align-items:center}.sheet.lumpSheet{height:auto;max-height:92vh;border-radius:22px}}
+.lumpHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.lumpHead h2{margin:0}
+.lumpHint{color:var(--sub);font-size:14px;margin:0 0 16px}
+.lumpList{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:12px}
+.lump{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px 14px 10px}
+.lTop{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.lTop .nm{font-size:17px;font-weight:600}
+.lTop .tag{display:inline-block;font-size:12px;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-inline-start:6px;vertical-align:2px;font-weight:400}
+.lTop .ds{display:block;color:var(--sub);font-size:13.5px;margin-top:2px}
+.lTop .act{display:flex;gap:6px;align-items:center;position:relative;flex:none}
+.lTop .act .mAdd{width:auto;opacity:1;color:var(--ink);min-height:36px;padding:0 12px;white-space:nowrap;font-size:14px;background:var(--sun);border:1px solid var(--line)}
+.lNow{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-top:10px}
+.lNow .sz{font-size:26px;font-weight:600;letter-spacing:-.01em}
+.lNow .sz small{font-size:14px;font-weight:400;color:var(--sub);margin-inline-start:3px}
+.lNow .when{color:var(--sub);font-size:13.5px}
+.lChg{font-size:14px;margin-top:4px;color:var(--sub)}
+.lChg.up{color:#e0a15a}.lChg.down{color:#8fc49b}
+[data-pt=light] .lChg.up{color:#b26b12}[data-pt=light] .lChg.down{color:#3d8a52}
+.lSpark{display:block;width:100%;height:70px;margin-top:12px}
+.lLeg{display:flex;gap:14px;font-size:12px;color:var(--sub);margin-top:2px}
+.lEmpty{color:var(--sub);font-size:14px;margin-top:8px}
+.lHist{margin-top:8px}
+.lHist summary{cursor:pointer;color:var(--sub);font-size:14px;padding:6px 0;list-style:none}
+.lHist summary::-webkit-details-marker{display:none}
+.lHist summary .chev{display:inline-block;transition:transform .2s;margin-inline-end:4px}
+.lHist[open] summary .chev{transform:rotate(180deg)}
+.lHist ul{list-style:none;margin:4px 0 0;padding:0}
+.lHist li{display:grid;grid-template-columns:5.6em minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px}
+.lHist li .d{color:var(--sub)}
+.lHist li .v small{display:block;color:var(--sub);font-size:12.5px}
+.lHist li .act{position:relative}
+.addLump{width:100%;min-height:48px;border:1.5px dashed var(--line);background:transparent;color:var(--sub);font-size:15px;border-radius:14px}
+.lumpEmpty{text-align:center;color:var(--sub);padding:28px 10px;font-size:14.5px}
+.lumpEmpty .ei{display:block;font-size:30px;margin-bottom:6px}
+.lmPrev{color:var(--sub);font-size:13.5px;margin:-4px 0 12px}
 </style>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="undo">復原</button></div>
 
@@ -753,6 +829,7 @@ const LS='doglog-v1';
 let logs=[];             // {id,type,amount,meal,kind,brand,product,unit,note,ts,day}
 let dog={name:'',foodGoal:'',waterGoal:''};
 let favs={正餐:[],零食:[],保健品:[]};
+let lumps=[]; // {id,name,kind:'淋巴結'|'腫塊',note,ms:[{id,day,d,note,ts}]}
 let regimen=[]; // {id,type:'supp'|'med',name,qty,unit,slots:['早餐','晚餐']}
 let moods={}; // day -> {mood,weather}
 let opens=[]; // {id,meal,brand,product,date}
@@ -774,10 +851,10 @@ function normalize(o){
   o=o&&typeof o==='object'?o:{};
   const m={};for(const k in (o.moods||{})){const v=o.moods[k];m[k]=typeof v==='string'?{mood:v}:v}
   return {v:1,logs:Array.isArray(o.logs)?o.logs:[],dog:Object.assign({name:'',foodGoal:'',waterGoal:''},o.dog||{}),
-    favs:Object.assign({正餐:[],零食:[],保健品:[]},o.favs||{}),opens:Array.isArray(o.opens)?o.opens:[],stock:Array.isArray(o.stock)?o.stock:[],regimen:Array.isArray(o.regimen)?o.regimen:[],moods:m};
+    favs:Object.assign({正餐:[],零食:[],保健品:[]},o.favs||{}),opens:Array.isArray(o.opens)?o.opens:[],stock:Array.isArray(o.stock)?o.stock:[],regimen:Array.isArray(o.regimen)?o.regimen:[],lumps:Array.isArray(o.lumps)?o.lumps:[],moods:m};
 }
-const snapshot=()=>({v:1,logs,dog,favs,opens,moods,stock,regimen});
-function applyState(o){o=normalize(clone(o));logs=o.logs;dog=o.dog;favs=o.favs;opens=o.opens;stock=o.stock;moods=o.moods;regimen=o.regimen}
+const snapshot=()=>({v:1,logs,dog,favs,opens,moods,stock,regimen,lumps});
+function applyState(o){o=normalize(clone(o));logs=o.logs;dog=o.dog;favs=o.favs;opens=o.opens;stock=o.stock;moods=o.moods;regimen=o.regimen;lumps=o.lumps;const lo=document.getElementById('lumpOv');if(lo&&lo.classList.contains('on'))paintLumps()}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({...snapshot(),_queue:queue.length}))}catch(e){}}
 function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o)applyState(o)}catch(e){}}
 
@@ -843,6 +920,7 @@ function applyOp(st,op){
     case 'favs':st.favs=clone(op.f);break;
     case 'dog':st.dog=clone(op.d);break;
     case 'regimen':st.regimen=clone(op.items);break;
+    case 'lumps':st.lumps=clone(op.items);break;
     case 'all':Object.assign(st,normalize(clone(op.st)));break;
   }
 }
@@ -913,6 +991,7 @@ async function putOpens(){enqueue(listOp('opens'))}
 async function putStock(){enqueue(listOp('stock'))}
 async function putFavs(){enqueue({t:'favs',f:clone(favs)})}
 async function putRegimen(){enqueue({t:'regimen',items:clone(regimen)});paintReg()}
+async function putLumps(){enqueue({t:'lumps',items:clone(lumps)});paintLumps()}
 async function putDog(){enqueue({t:'dog',d:clone(dog)})}
 
 function setSync(t){$('sync').textContent=t}
@@ -1834,6 +1913,113 @@ $('undo').onclick=()=>{
   addEventListener('scroll',e=>{if(cur&&!box.contains(e.target))place()},true);
   addEventListener('resize',place);if(window.visualViewport){visualViewport.addEventListener('resize',place);visualViewport.addEventListener('scroll',place)}
 })();
+/* ---------- 淋巴結・腫塊 ---------- */
+const cm=n=>String(Math.round(n*100)/100);
+const lmSorted=x=>[...(x.ms||[])].sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:(a.ts||0)-(b.ts||0));
+const mdW=k=>{const d=parseKey(k);return (d.getMonth()+1)+'/'+d.getDate()+'（'+WD[d.getDay()]+'）'};
+const dia=m=>m.d!=null?+m.d:Math.max(+m.l||0,+m.w||0);
+const sgn=d=>{d=Math.round(d*100)/100;return d>0?'+'+cm(d):d<0?'−'+cm(-d):'±0'};
+function chgInfo(a,b){ // b 比 a
+  const x=dia(a),y=dia(b),dd=y-x,pct=x>0?Math.round(dd/x*100):0;
+  const cls=Math.abs(dd)<.05?'':dd>0?'up':'down';
+  return {cls,txt:sgn(dd)+' cm'+(x>0&&Math.abs(dd)>=.005?'（'+(pct>0?'+':pct<0?'−':'±')+Math.abs(pct)+'%）':'')};
+}
+function lumpSpark(ms){
+  if(ms.length<2)return '';
+  const W=300,H=70,P=7,t0=parseKey(ms[0].day)-0,t1=parseKey(ms[ms.length-1].day)-0,span=Math.max(1,t1-t0);
+  const vs=ms.map(dia),lo0=Math.min(...vs),hi0=Math.max(...vs),pd=Math.max(.1,(hi0-lo0)*.25),lo=Math.max(0,lo0-pd),mx=hi0+pd-lo;
+  const X=m=>t1===t0?P+(W-2*P)*ms.indexOf(m)/(ms.length-1):P+(W-2*P)*(parseKey(m.day)-t0)/span;
+  const Y=v=>H-P-(H-2*P)*(v-lo)/mx;
+  return `<svg class="lSpark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${ms.map(m=>X(m).toFixed(1)+','+Y(dia(m)).toFixed(1)).join(' ')}"/></svg>`;
+}
+function paintLumps(){
+  const el=$('lumpList');if(!el)return;
+  if(!lumps.length){el.innerHTML='<li class="lumpEmpty"><span class="ei" aria-hidden="true">🩺</span>還沒有紀錄，按「＋ 新增部位」開始記錄</li>';return}
+  const today=dkey(new Date());
+  const openSet=new Set([...el.querySelectorAll('details.lHist[open]')].map(d=>d.dataset.id));
+  el.innerHTML=lumps.map(x=>{
+    const ms=lmSorted(x),last=ms[ms.length-1],prev=ms[ms.length-2],first=ms[0];
+    let body='';
+    if(!last)body='<p class="lEmpty">還沒有測量紀錄</p>';
+    else{
+      const ago=Math.round((parseKey(today)-parseKey(last.day))/864e5);
+      body=`<div class="lNow"><span class="sz">${cm(dia(last))}<small>cm</small></span><span class="when">${mdW(last.day)}${ago>0?'・'+ago+' 天前':'・今天'}</span></div>`;
+      if(prev){const c=chgInfo(prev,last);body+=`<div class="lChg ${c.cls}">比上次（${mdW(prev.day)}）：${c.txt}</div>`}
+      if(ms.length>=3){const c=chgInfo(first,last);body+=`<div class="lChg ${c.cls}">比第一次（${mdW(first.day)}）：${c.txt}</div>`}
+      body+=lumpSpark(ms);
+      const rows=[...ms].reverse().map((m,i,arr)=>{const p=arr[i+1];const c=p?chgInfo(p,m):null;
+        return `<li><span class="d">${mdW(m.day)}</span><span class="v">${cm(dia(m))} cm${c?` <small>${esc(c.txt)}</small>`:''}${m.note?`<small>📝 ${esc(m.note)}</small>`:''}</span><span class="act">${moreMenu('data-lmedit','data-lmdel',x.id+'|'+m.id)}</span></li>`}).join('');
+      body+=`<details class="lHist" data-id="${esc(x.id)}"${openSet.has(x.id)?' open':''}><summary><span class="chev" aria-hidden="true">▾</span>歷次紀錄（${ms.length}）</summary><ul>${rows}</ul></details>`;
+    }
+    return `<li class="lump"><div class="lTop"><div><span class="nm">${esc(x.name)}</span><span class="tag">${esc(x.kind||'腫塊')}</span>${x.note?`<span class="ds">${esc(x.note)}</span>`:''}</div><div class="act"><button type="button" class="mAdd" data-lmadd="${esc(x.id)}">＋ 測量</button>${moreMenu('data-ledit','data-ldel',x.id)}</div></div>${body}</li>`;
+  }).join('');
+}
+let lfEditing=null,lfKind='淋巴結',lmCtx=null;
+function openLF(x){
+  lfEditing=x||null;lfKind=x?x.kind||'腫塊':'淋巴結';
+  $('lfTitle').textContent=x?'編輯部位':'新增部位';
+  $('lfName').value=x?x.name:'';$('lfNote').value=x?x.note||'':'';
+  $('lfFirst').hidden=!!x;$('lfD').value='';$('lfDay').value=dkey(new Date());$('lfDay').max=dkey(new Date());
+  setSeg('lfKindSeg',lfKind);
+  $('lfOv').classList.add('on');setTimeout(()=>$('lfName').focus(),50);
+}
+function openLM(x,m){
+  lmCtx={id:x.id,mid:m?m.id:null};
+  $('lmTitle').textContent=x.name+'・'+(m?'編輯測量':'新增測量');
+  $('lmD').value=m?dia(m):'';$('lmNote').value=m?m.note||'':'';
+  $('lmDay').value=m?m.day:dkey(new Date());$('lmDay').max=dkey(new Date());
+  const ms=lmSorted(x).filter(y=>!m||y.id!==m.id),p=ms[ms.length-1];
+  $('lmPrev').textContent=p&&!m?'上次：'+mdW(p.day)+'　'+cm(dia(p))+' cm':'';
+  $('lmOv').classList.add('on');setTimeout(()=>$('lmD').focus(),50);
+}
+$('lumpBtn').onclick=()=>{paintLumps();$('lumpOv').classList.add('on')};
+$('lumpClose').onclick=()=>close('lumpOv');
+$('lumpAdd').onclick=()=>openLF();
+$('lfCancel').onclick=()=>close('lfOv');
+$('lmCancel').onclick=()=>close('lmOv');
+$('lfKindSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b){lfKind=b.dataset.v;setSeg('lfKindSeg',lfKind)}});
+$('lfForm').addEventListener('submit',ev=>{
+  ev.preventDefault();const name=$('lfName').value.trim();if(!name){$('lfName').focus();return}
+  if(lfEditing){const x=lumps.find(y=>y.id===lfEditing.id);if(x){x.name=name;x.kind=lfKind;x.note=$('lfNote').value.trim()}}
+  else{
+    const x={id:uid(),name,kind:lfKind,note:$('lfNote').value.trim(),ms:[]};
+    const dv=parseFloat($('lfD').value);
+    if(dv>0)x.ms.push({id:uid(),day:$('lfDay').value||dkey(new Date()),d:dv,note:'',ts:Date.now()});
+    lumps.push(x);
+  }
+  close('lfOv');putLumps();flash(lfEditing?'已更新':'已新增部位');
+});
+$('lmForm').addEventListener('submit',ev=>{
+  ev.preventDefault();const x=lumps.find(y=>y.id===lmCtx.id);if(!x)return;
+  const dv=parseFloat($('lmD').value);
+  if(!(dv>0)){$('lmD').focus();return}
+  const rec={day:$('lmDay').value||dkey(new Date()),d:dv,note:$('lmNote').value.trim()};
+  x.ms=x.ms||[];
+  if(lmCtx.mid){const m=x.ms.find(y=>y.id===lmCtx.mid);if(m){delete m.l;delete m.w;Object.assign(m,rec)}}
+  else x.ms.push({id:uid(),...rec,ts:Date.now()});
+  close('lmOv');putLumps();flash(lmCtx.mid?'已更新':'已記錄 '+cm(dv)+' cm');
+});
+$('lumpList').addEventListener('click',async e=>{
+  const t=e.target.closest('[data-lmadd],[data-ledit],[data-ldel],[data-lmedit],[data-lmdel]');if(!t)return;
+  const d=t.dataset;
+  if(d.lmadd){const x=lumps.find(y=>y.id===d.lmadd);if(x)openLM(x);return}
+  if(d.ledit){const x=lumps.find(y=>y.id===d.ledit);if(x)openLF(x);return}
+  if(d.ldel){const i=lumps.findIndex(y=>y.id===d.ldel);if(i<0)return;const x=lumps[i];
+    if(!await askDelete('刪除「'+x.name+'」？','這個部位的 '+(x.ms||[]).length+' 筆測量也會一起刪除。刪除後可以在提示上按「復原」救回來。'))return;
+    lumps.splice(i,1);putLumps();lastUndo=()=>{lumps.splice(Math.min(i,lumps.length),0,x);putLumps()};flash('已刪除「'+x.name+'」',true);return}
+  const [lid,mid]=(d.lmedit||d.lmdel).split('|');const x=lumps.find(y=>y.id===lid);if(!x)return;const m=(x.ms||[]).find(y=>y.id===mid);if(!m)return;
+  if(d.lmedit){openLM(x,m);return}
+  if(!await askDelete('刪除 '+mdW(m.day)+' 的測量？',cm(dia(m))+' cm。刪除後可以在提示上按「復原」救回來。'))return;
+  x.ms=x.ms.filter(y=>y.id!==mid);putLumps();lastUndo=()=>{const xx=lumps.find(y=>y.id===lid);if(xx){xx.ms.push(m);putLumps()}};flash('已刪除測量',true);
+});
+for(const id of['lumpOv','lfOv','lmOv'])$(id).addEventListener('click',e=>{if(e.target.id===id)close(id)});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||$('cfOv').classList.contains('on'))return;
+  if($('lmOv').classList.contains('on'))close('lmOv');
+  else if($('lfOv').classList.contains('on'))close('lfOv');
+  else if($('lumpOv').classList.contains('on'))close('lumpOv');
+},true);
+
 /* ---------- GitHub 設定畫面 ---------- */
 function fmtTime(t){const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())}
 function ghStatus(state){
