@@ -88,7 +88,7 @@ button{cursor:pointer;min-height:44px;border-radius:12px;border:0}
   <div class="wrap">
     <div class="titleRow">
       <h1>ParkTick</h1>
-      <div class="tools"><button type="button" id="lumpBtn" class="gear ic" aria-label="淋巴結・腫塊紀錄" title="淋巴結・腫塊紀錄">🩺</button><button type="button" id="themeBtn" class="gear ic" aria-label="切換深淺色" title="切換深淺色">💡</button><button id="openSettings" class="gear ic" aria-label="狗狗設定" title="狗狗設定">🔧</button></div>
+      <div class="tools"><button type="button" id="lumpBtn" class="gear ic" aria-label="醫療紀錄" title="醫療紀錄">🩺</button><button type="button" id="themeBtn" class="gear ic" aria-label="切換深淺色" title="切換深淺色">💡</button><button id="openSettings" class="gear ic" aria-label="狗狗設定" title="狗狗設定">🔧</button></div>
     </div>
     <div class="banner" id="ghBanner" hidden><span id="ghBannerTxt">資料目前只存在這台裝置。</span><button type="button" id="ghBannerBtn">設定 GitHub 同步</button></div>
     <div class="seg tabs" id="tabs" role="tablist">
@@ -653,7 +653,7 @@ h2{font-size:17px;margin-bottom:12px}
       <div class="seg" id="wxTW"></div>
       </details>
     </div>
-    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-17 10:49:54</p>
+    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-17 11:08:24</p>
   </form>
 </div>
 
@@ -672,11 +672,34 @@ h2{font-size:17px;margin-bottom:12px}
 </style>
 <div class="ov lumpOv" id="lumpOv" role="dialog" aria-modal="true" aria-labelledby="lumpTitle">
   <div class="sheet lumpSheet">
-    <div class="lumpHead"><h2 id="lumpTitle">🩺 淋巴結・腫塊</h2><button type="button" class="ghost" id="lumpClose">關閉</button></div>
-    <p class="lumpHint">定期量直徑（cm），看大小有沒有變化。</p>
-    <ul class="lumpList" id="lumpList"></ul>
-    <button type="button" class="addLump" id="lumpAdd">＋ 新增部位</button>
+    <div class="lumpHead"><h2 id="lumpTitle">🩺 醫療紀錄</h2><button type="button" class="ghost" id="lumpClose">關閉</button></div>
+    <div class="tabs medTabs" id="medTabs"><button type="button" data-v="visit">回診</button><button type="button" data-v="lump">淋巴結・腫塊</button></div>
+    <div id="medVisit">
+      <p class="lumpHint">記下每次看診的日期、原因和醫生說的話。</p>
+      <button type="button" class="vSet" id="visitAdd">＋ 新增回診紀錄</button>
+      <div id="visitNext"></div>
+      <ul class="lumpList" id="visitList"></ul>
+    </div>
+    <div id="medLump" hidden>
+      <p class="lumpHint">定期量直徑（cm），看大小有沒有變化。</p>
+      <ul class="lumpList" id="lumpList"></ul>
+      <button type="button" class="addLump" id="lumpAdd">＋ 新增部位</button>
+    </div>
   </div>
+</div>
+<div class="ov" id="vfOv" role="dialog" aria-modal="true" aria-labelledby="vfTitle">
+  <form class="sheet" id="vfForm">
+    <h2 id="vfTitle">新增回診紀錄</h2>
+    <div class="row2">
+      <div class="fld"><label for="vfDay">看診日期</label><input id="vfDay" type="date" required></div>
+      <div class="fld"><label for="vfClinic">醫院・醫生</label><input id="vfClinic" type="text" maxlength="40" autocomplete="off" list="clinicList" placeholder="例：OO 動物醫院"></div>
+    </div>
+    <datalist id="clinicList"></datalist>
+    <div class="fld"><label for="vfReason">看診原因</label><input id="vfReason" type="text" maxlength="60" autocomplete="off" placeholder="例：定期追蹤、拉肚子"></div>
+    <div class="fld"><label for="vfNote">醫生說了什麼</label><textarea id="vfNote" rows="5" maxlength="2000" placeholder="例：淋巴結比上次小，藥再吃兩週"></textarea></div>
+    <div class="fld"><label for="vfNext">下次回診（可不填）</label><input id="vfNext" type="date"></div>
+    <div class="btns"><button type="button" class="ghost" id="vfCancel">取消</button><button type="submit" class="go">儲存</button></div>
+  </form>
 </div>
 <div class="ov" id="lfOv" role="dialog" aria-modal="true" aria-labelledby="lfTitle">
   <form class="sheet" id="lfForm">
@@ -812,6 +835,23 @@ details.adv[open]>summary .chev{transform:rotate(180deg)}
 .lumpEmpty{text-align:center;color:var(--sub);padding:28px 10px;font-size:14.5px}
 .lumpEmpty .ei{display:block;font-size:30px;margin-bottom:6px}
 .lmPrev{color:var(--sub);font-size:13.5px;margin:-4px 0 12px}
+.medTabs{margin:12px 0 14px}
+.visit .vDate{font-size:17px;font-weight:600}
+.visit .vMeta{display:block;color:var(--sub);font-size:13.5px;margin-top:2px}
+.visit .vReason{margin-top:6px;font-size:15px}
+.visit .vNote{margin-top:6px;font-size:15px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.visit .vNx{margin-top:8px;font-size:13.5px;color:var(--sub)}
+.vNext{display:flex;align-items:center;gap:10px;background:var(--sun);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:15px}
+.vNext b{font-size:16px}
+.vNext .vMeta{display:block;color:var(--sub);font-size:13.5px;margin-top:2px}
+.vNext.soon{border-color:#e0a15a}
+[data-pt=light] .vNext.soon{border-color:#b26b12}
+.fld textarea{min-height:110px;resize:vertical;line-height:1.5}
+.vNext>span:nth-child(2){flex:1}
+.vNext .vBtns{display:flex;gap:4px;flex:none}
+.vNext .vBtns button{background:transparent;border:0;min-height:36px;width:40px;padding:0;font-size:17px;color:var(--sub);border-radius:10px}
+.vNext .vBtns button:hover{background:var(--line)}
+.vSet{width:100%;min-height:46px;margin-bottom:12px;background:var(--sun);border:1px solid var(--line);border-radius:14px;color:var(--ink);font-size:15px}
 </style>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="undo">復原</button></div>
 
@@ -829,6 +869,7 @@ const LS='doglog-v1';
 let logs=[];             // {id,type,amount,meal,kind,brand,product,unit,note,ts,day}
 let dog={name:'',foodGoal:'',waterGoal:''};
 let favs={正餐:[],零食:[],保健品:[]};
+let visits=[]; // {id,day,clinic,reason,note,next}
 let lumps=[]; // {id,name,kind:'淋巴結'|'腫塊',note,ms:[{id,day,d,note,ts}]}
 let regimen=[]; // {id,type:'supp'|'med',name,qty,unit,slots:['早餐','晚餐']}
 let moods={}; // day -> {mood,weather}
@@ -851,10 +892,10 @@ function normalize(o){
   o=o&&typeof o==='object'?o:{};
   const m={};for(const k in (o.moods||{})){const v=o.moods[k];m[k]=typeof v==='string'?{mood:v}:v}
   return {v:1,logs:Array.isArray(o.logs)?o.logs:[],dog:Object.assign({name:'',foodGoal:'',waterGoal:''},o.dog||{}),
-    favs:Object.assign({正餐:[],零食:[],保健品:[]},o.favs||{}),opens:Array.isArray(o.opens)?o.opens:[],stock:Array.isArray(o.stock)?o.stock:[],regimen:Array.isArray(o.regimen)?o.regimen:[],lumps:Array.isArray(o.lumps)?o.lumps:[],moods:m};
+    favs:Object.assign({正餐:[],零食:[],保健品:[]},o.favs||{}),opens:Array.isArray(o.opens)?o.opens:[],stock:Array.isArray(o.stock)?o.stock:[],regimen:Array.isArray(o.regimen)?o.regimen:[],lumps:Array.isArray(o.lumps)?o.lumps:[],visits:Array.isArray(o.visits)?o.visits:[],moods:m};
 }
-const snapshot=()=>({v:1,logs,dog,favs,opens,moods,stock,regimen,lumps});
-function applyState(o){o=normalize(clone(o));logs=o.logs;dog=o.dog;favs=o.favs;opens=o.opens;stock=o.stock;moods=o.moods;regimen=o.regimen;lumps=o.lumps;const lo=document.getElementById('lumpOv');if(lo&&lo.classList.contains('on'))paintLumps()}
+const snapshot=()=>({v:1,logs,dog,favs,opens,moods,stock,regimen,lumps,visits});
+function applyState(o){o=normalize(clone(o));logs=o.logs;dog=o.dog;favs=o.favs;opens=o.opens;stock=o.stock;moods=o.moods;regimen=o.regimen;lumps=o.lumps;visits=o.visits;const lo=document.getElementById('lumpOv');if(lo&&lo.classList.contains('on')){paintLumps();paintVisits()}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({...snapshot(),_queue:queue.length}))}catch(e){}}
 function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o)applyState(o)}catch(e){}}
 
@@ -921,6 +962,7 @@ function applyOp(st,op){
     case 'dog':st.dog=clone(op.d);break;
     case 'regimen':st.regimen=clone(op.items);break;
     case 'lumps':st.lumps=clone(op.items);break;
+    case 'visits':st.visits=clone(op.items);break;
     case 'all':Object.assign(st,normalize(clone(op.st)));break;
   }
 }
@@ -991,6 +1033,7 @@ async function putOpens(){enqueue(listOp('opens'))}
 async function putStock(){enqueue(listOp('stock'))}
 async function putFavs(){enqueue({t:'favs',f:clone(favs)})}
 async function putRegimen(){enqueue({t:'regimen',items:clone(regimen)});paintReg()}
+async function putVisits(){enqueue({t:'visits',items:clone(visits)});paintVisits()}
 async function putLumps(){enqueue({t:'lumps',items:clone(lumps)});paintLumps()}
 async function putDog(){enqueue({t:'dog',d:clone(dog)})}
 
@@ -1972,7 +2015,7 @@ function openLM(x,m){
   $('lmPrev').textContent=p&&!m?'上次：'+mdW(p.day)+'　'+cm(dia(p))+' cm':'';
   $('lmOv').classList.add('on');setTimeout(()=>$('lmD').focus(),50);
 }
-$('lumpBtn').onclick=()=>{paintLumps();$('lumpOv').classList.add('on')};
+$('lumpBtn').onclick=()=>{setMedTab(medTab);$('lumpOv').classList.add('on')};
 $('lumpClose').onclick=()=>close('lumpOv');
 $('lumpAdd').onclick=()=>openLF();
 $('lfCancel').onclick=()=>close('lfOv');
@@ -2014,11 +2057,82 @@ $('lumpList').addEventListener('click',async e=>{
 });
 for(const id of['lumpOv','lfOv','lmOv'])$(id).addEventListener('click',e=>{if(e.target.id===id)close(id)});
 document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape'||$('cfOv').classList.contains('on'))return;
+  if(e.key!=='Escape'||$('cfOv').classList.contains('on')||$('vfOv').classList.contains('on'))return;
   if($('lmOv').classList.contains('on'))close('lmOv');
   else if($('lfOv').classList.contains('on'))close('lfOv');
   else if($('lumpOv').classList.contains('on'))close('lumpOv');
 },true);
+
+/* ---------- 回診紀錄 ---------- */
+// visits: 看診紀錄 {id,day,clinic,reason,note,next}；只有預約的 {id,appt:true,day,clinic,next}
+let medTab='visit';try{medTab=localStorage.getItem('parktick-medtab')||'visit'}catch(e){}
+function setMedTab(v){medTab=v;try{localStorage.setItem('parktick-medtab',v)}catch(e){}setSeg('medTabs',v);$('medVisit').hidden=v!=='visit';$('medLump').hidden=v!=='lump';if(v==='visit')paintVisits();else paintLumps()}
+$('medTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)setMedTab(b.dataset.v)});
+const upcoming=()=>{const today=dkey(new Date());return visits.filter(v=>v.next&&v.next>=today).sort((a,b)=>a.next<b.next?-1:a.next>b.next?1:(b.ts||0)-(a.ts||0))[0]||null};
+function paintVisits(){
+  const el=$('visitList');if(!el)return;
+  const today=dkey(new Date()),up=upcoming();
+  if(up){const n=Math.round((parseKey(up.next)-parseKey(today))/864e5);
+    $('visitNext').innerHTML=`<div class="vNext${n<=3?' soon':''}"><span aria-hidden="true">📅</span><span>下次回診 <b>${mdW(up.next)}</b>・${n===0?'就是今天':n===1?'明天':'還有 '+n+' 天'}${up.clinic?`<span class="vMeta">🏥 ${esc(up.clinic)}</span>`:''}</span><span class="vBtns"><button type="button" id="naEdit" aria-label="更改下次回診" title="更改">✏️</button><button type="button" id="naClear" aria-label="取消下次回診" title="取消這次預約">×</button></span></div>`}
+  else $('visitNext').innerHTML='';
+  const vs=visits.filter(v=>!v.appt).sort((a,b)=>a.day<b.day?1:a.day>b.day?-1:(b.ts||0)-(a.ts||0));
+  if(!vs.length){el.innerHTML='<li class="lumpEmpty"><span class="ei" aria-hidden="true">📋</span>還沒有看診紀錄</li>';return}
+  el.innerHTML=vs.map(v=>{const y=v.day.slice(0,4)!==today.slice(0,4)?v.day.slice(0,4)+'/':'';
+    return `<li class="lump visit"><div class="lTop"><div><span class="vDate">${y}${mdW(v.day)}</span>${v.clinic?`<span class="vMeta">🏥 ${esc(v.clinic)}</span>`:''}</div><div class="act">${moreMenu('data-vedit','data-vdel',v.id)}</div></div>${v.reason?`<div class="vReason"><b>${esc(v.reason)}</b></div>`:''}${v.note?`<div class="vNote">${esc(v.note)}</div>`:''}${v.next?`<div class="vNx">📅 下次回診：${mdW(v.next)}</div>`:''}</li>`}).join('');
+}
+let vfEditing=null;
+function openVF(v){
+  vfEditing=v||null;
+  const isAppt=v&&v.appt,today=dkey(new Date()),up=upcoming();
+  $('vfTitle').textContent=!v?'新增回診紀錄':isAppt?'更改下次回診':'編輯回診紀錄';
+  const last=visits.filter(x=>!x.appt).sort((a,b)=>a.day<b.day?1:-1)[0];
+  $('vfDay').value=v&&!isAppt?v.day:today;$('vfDay').max=today;
+  $('vfClinic').value=v?v.clinic||'':(up&&up.clinic)||(last&&last.clinic)||'';
+  $('vfReason').value=v&&!isAppt?v.reason||'':'';$('vfNote').value=v&&!isAppt?v.note||'':'';$('vfNext').value=v?v.next||'':'';
+  $('clinicList').innerHTML=[...new Set(visits.map(x=>x.clinic).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
+  $('vfOv').classList.add('on');setTimeout(()=>$(isAppt?'vfNext':v?'vfNote':'vfReason').focus(),50);
+}
+function clearUpcoming(){const today=dkey(new Date());visits=visits.filter(v=>!(v.appt&&v.next>=today));for(const v of visits)if(v.next&&v.next>=today)v.next=''}
+$('visitAdd').onclick=()=>openVF();
+$('vfCancel').onclick=()=>close('vfOv');
+$('vfForm').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const today=dkey(new Date());
+  const rec={day:$('vfDay').value||today,clinic:$('vfClinic').value.trim(),reason:$('vfReason').value.trim(),note:$('vfNote').value.trim(),next:$('vfNext').value||''};
+  const ed=vfEditing?visits.find(x=>x.id===vfEditing.id):null;
+  if(!rec.reason&&!rec.note){
+    if(ed&&!ed.appt){$('vfReason').focus();flash('看診原因或醫生說的話至少填一個');return}
+    if(!rec.next){$('vfReason').focus();flash('看診原因、醫生說的話或下次回診，至少填一個');return}
+    if(rec.next<today){flash('下次回診要選今天以後的日期');$('vfNext').focus();return}
+    // 只有預約
+    clearUpcoming();visits.push({id:uid(),appt:true,day:today,clinic:rec.clinic,next:rec.next,ts:Date.now()});
+    close('vfOv');putVisits();flash('已設定下次回診 '+mdW(rec.next));return;
+  }
+  if(rec.next&&rec.next<=rec.day){flash('下次回診要在看診日期之後');$('vfNext').focus();return}
+  if(ed&&!ed.appt)Object.assign(ed,rec);
+  else{
+    if(ed)visits=visits.filter(x=>x.id!==ed.id);          // 預約變成實際看診
+    visits=visits.filter(x=>!(x.appt&&x.next<=rec.day));  // 已經去看過的預約就移掉
+    if(rec.next)clearUpcoming();
+    visits.push({id:uid(),...rec,ts:Date.now()});
+  }
+  close('vfOv');putVisits();flash(ed&&!ed.appt?'已更新':'已新增回診紀錄');
+});
+$('visitNext').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const up=upcoming();if(!up)return;
+  if(b.id==='naEdit')openVF(up);
+  if(b.id==='naClear'){if(!await askDelete('取消 '+mdW(up.next)+' 的回診？'))return;
+    const snap=JSON.parse(JSON.stringify(visits));clearUpcoming();putVisits();lastUndo=()=>{visits=snap;putVisits()};flash('已取消下次回診',true)}
+});
+$('visitList').addEventListener('click',async e=>{
+  const t=e.target.closest('[data-vedit],[data-vdel]');if(!t)return;
+  if(t.dataset.vedit){const v=visits.find(x=>x.id===t.dataset.vedit);if(v)openVF(v);return}
+  const i=visits.findIndex(x=>x.id===t.dataset.vdel);if(i<0)return;const v=visits[i];
+  if(!await askDelete('刪除 '+mdW(v.day)+' 的回診紀錄？'))return;
+  visits.splice(i,1);putVisits();lastUndo=()=>{visits.push(v);putVisits()};flash('已刪除回診紀錄',true);
+});
+$('vfOv').addEventListener('click',e=>{if(e.target.id==='vfOv')close('vfOv')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cfOv').classList.contains('on')&&$('vfOv').classList.contains('on')){close('vfOv');e.stopImmediatePropagation()}},true);
 
 /* ---------- GitHub 設定畫面 ---------- */
 function fmtTime(t){const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())}
