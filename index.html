@@ -277,7 +277,9 @@ h2{font-size:17px;margin-bottom:12px}
 .prow .dt{font-weight:500;line-height:1.3}
 .prow .dt small{display:block;color:var(--sub);font-weight:400;font-size:12px}
 .prow .em{font-size:16px;white-space:nowrap}
-.prow .nt{font-size:15px;text-align:center}
+.prow .nt{font-size:15px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.prow.fut{opacity:.85}
+.prow .futTxt{grid-column:2 / span 4;color:var(--sub);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .prow .v{font-variant-numeric:tabular-nums;font-size:15px}
 .prow .v small{color:var(--sub);font-size:12px;margin-inline-start:2px}
 .prow .v.zero{color:var(--sub)}
@@ -653,7 +655,7 @@ h2{font-size:17px;margin-bottom:12px}
       <div class="seg" id="wxTW"></div>
       </details>
     </div>
-    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-17 11:08:24</p>
+    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-17 11:14:34</p>
   </form>
 </div>
 
@@ -1094,14 +1096,17 @@ function renderPeriod(today){
   $('pFoodMeta').textContent=fd.length?'共 '+fmt(tf)+' g・記錄 '+fd.length+' 天':'';
   $('pWaterMeta').textContent=wd.length?'共 '+fmt(tw)+' ml・記錄 '+wd.length+' 天':'';
   $('pPoopMeta').textContent=tp?'共 '+tp+' 次・'+(tb?'有 '+tb+' 次不太正常':'都正常'):'';
-  $('pList').innerHTML=rows.length?rows.map(r=>{const d=parseKey(r.k);return `<li class="prow" data-day="${r.k}" tabindex="0" role="button">
+  const fut=[];for(let k=addDays(today,1);k<=b;k=addDays(k,1))if(k>=a&&apptsOn(k).length)fut.push(k);
+  $('pList').innerHTML=rows.map(r=>{const d=parseKey(r.k);return `<li class="prow" data-day="${r.k}" tabindex="0" role="button">
     <span class="dt">${d.getMonth()+1}/${d.getDate()}<small>週${WD[d.getDay()]}${r.k===today?'・今天':''}</small></span>
     <span class="em">${MO[r.m.mood]||'·'} ${WXE[r.m.weather]||'·'}</span>
     <span class="v kv${r.f?'':' zero'}">${r.f?[r.fb&&'<span class="kl"><span class="ki">☀️</span>'+fmt(r.fb)+'<small>g</small></span>',r.fd&&'<span class="kl"><span class="ki">🌙</span>'+fmt(r.fd)+'<small>g</small></span>'].filter(Boolean).join(''):'0<small>g</small>'}</span>
     <span class="v${r.w?'':' zero'}">${fmt(r.w)}<small>ml</small></span>
     <span class="v${r.p?'':' zero'}">${r.p}<small>次</small>${r.bad?`<button type="button" class="warnBtn" data-warn="${r.k}" aria-label="查看不正常的 Poop">⚠️</button>`:''}</span>
-    <span class="nt">${r.m.note?`<button type="button" class="warnBtn" data-note="${r.k}" aria-label="查看備註">📝</button>`:''}</span></li>`}).join('')
-   :`<li class="empty" style="display:block">這段期間還沒有紀錄</li>`;
+    <span class="nt">${r.m.note?`<button type="button" class="warnBtn" data-note="${r.k}" aria-label="查看備註">📝</button>`:''}${medBtn(r.k)}</span></li>`}).join('')+fut.map(k=>{const d=parseKey(k);return `<li class="prow fut" data-fut="${k}">
+    <span class="dt">${d.getMonth()+1}/${d.getDate()}<small>週${WD[d.getDay()]}</small></span>
+    <span class="futTxt">📅 回診${apptsOn(k).map(v=>v.clinic).filter(Boolean).length?'・'+esc([...new Set(apptsOn(k).map(v=>v.clinic).filter(Boolean))].join('、')):''}</span>
+    <span class="nt">${medBtn(k)}</span></li>`}).join('')||`<li class="empty" style="display:block">這段期間還沒有紀錄</li>`;
 }
 function render(){
   const name=dog.name?.trim();
@@ -1690,17 +1695,29 @@ $('pList').onclick=e=>{
   if(wb){e.stopPropagation();showPoopWarn(wb.dataset.warn);return}
   const nb=e.target.closest('[data-note]');
   if(nb){e.stopPropagation();showNote(nb.dataset.note);return}
+  const mb=e.target.closest('[data-med]')||e.target.closest('[data-fut]');
+  if(mb){e.stopPropagation();showMed(mb.dataset.med||mb.dataset.fut);return}
   goDay(e.target.closest('[data-day]'));
 };
 let pwDay=null;
+const medBtn=k=>visitsOn(k).length||apptsOn(k).length?`<button type="button" class="warnBtn" data-med="${k}" aria-label="查看看診">🏥</button>`:'';
+function showMed(k){
+  pwDay=k;const D=parseKey(k),today=dkey(new Date());
+  $('pwTitle').textContent=(D.getMonth()+1)+'/'+D.getDate()+'（'+WD[D.getDay()]+'）的看診';
+  const vs=visitsOn(k),ap=apptsOn(k).filter(a=>!vs.some(v=>v.clinic&&v.clinic===a.clinic));
+  $('pwList').innerHTML=vs.map(v=>`<li style="display:block;line-height:1.6"><div>🏥 <b>${esc(v.reason||'看診')}</b>${v.clinic?`<span class="note">・${esc(v.clinic)}</span>`:''}</div>${v.note?`<div class="note" style="white-space:pre-wrap">${esc(v.note)}</div>`:''}</li>`).join('')
+    +ap.map(a=>`<li style="display:block;line-height:1.6">📅 ${k>=today?'預約回診':'原本預約回診'}${a.clinic?`<span class="note">・${esc(a.clinic)}</span>`:''}</li>`).join('');
+  $('pwGo').hidden=k>today;
+  $('pwOv').classList.add('on');setTimeout(()=>$(k>today?'pwClose':'pwGo').focus(),50);
+}
 function showNote(k){
-  pwDay=k;const D=parseKey(k);
+  pwDay=k;$('pwGo').hidden=false;const D=parseKey(k);
   $('pwTitle').textContent=(D.getMonth()+1)+'/'+D.getDate()+'（'+WD[D.getDay()]+'）的備註';
   $('pwList').innerHTML=`<li style="display:block;line-height:1.6">${esc((moods[k]||{}).note||'')}</li>`;
   $('pwOv').classList.add('on');setTimeout(()=>$('pwGo').focus(),50);
 }
 function showPoopWarn(k){
-  pwDay=k;const D=parseKey(k);
+  pwDay=k;$('pwGo').hidden=false;const D=parseKey(k);
   const bad=logs.filter(x=>x.day===k&&x.type==='poop'&&x.state&&x.state!=='正常').sort((a,b)=>a.ts-b.ts);
   $('pwTitle').textContent=(D.getMonth()+1)+'/'+D.getDate()+'（'+WD[D.getDay()]+'）有 '+bad.length+' 次 Poop 不太正常';
   $('pwList').innerHTML=bad.map(x=>{const t=new Date(x.ts);return `<li><span class="what">${pad(t.getHours())}:${pad(t.getMinutes())}</span><div><div>${esc([x.pslot,x.state,x.color].filter(Boolean).join('・'))}</div>${x.note?`<div class="note">${esc(x.note)}</div>`:''}</div></li>`}).join('');
@@ -2068,13 +2085,15 @@ document.addEventListener('keydown',e=>{
 let medTab='visit';try{medTab=localStorage.getItem('parktick-medtab')||'visit'}catch(e){}
 function setMedTab(v){medTab=v;try{localStorage.setItem('parktick-medtab',v)}catch(e){}setSeg('medTabs',v);$('medVisit').hidden=v!=='visit';$('medLump').hidden=v!=='lump';if(v==='visit')paintVisits();else paintLumps()}
 $('medTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(b)setMedTab(b.dataset.v)});
-const upcoming=()=>{const today=dkey(new Date());return visits.filter(v=>v.next&&v.next>=today).sort((a,b)=>a.next<b.next?-1:a.next>b.next?1:(b.ts||0)-(a.ts||0))[0]||null};
+const upcomingAll=()=>{const today=dkey(new Date());return visits.filter(v=>v.next&&v.next>=today).sort((a,b)=>a.next<b.next?-1:a.next>b.next?1:(a.ts||0)-(b.ts||0))};
+const upcoming=()=>upcomingAll()[0]||null;
+function apptsOn(k){return visits.filter(v=>v.next===k)}
+function visitsOn(k){return visits.filter(v=>!v.appt&&v.day===k)}
 function paintVisits(){
   const el=$('visitList');if(!el)return;
-  const today=dkey(new Date()),up=upcoming();
-  if(up){const n=Math.round((parseKey(up.next)-parseKey(today))/864e5);
-    $('visitNext').innerHTML=`<div class="vNext${n<=3?' soon':''}"><span aria-hidden="true">📅</span><span>下次回診 <b>${mdW(up.next)}</b>・${n===0?'就是今天':n===1?'明天':'還有 '+n+' 天'}${up.clinic?`<span class="vMeta">🏥 ${esc(up.clinic)}</span>`:''}</span><span class="vBtns"><button type="button" id="naEdit" aria-label="更改下次回診" title="更改">✏️</button><button type="button" id="naClear" aria-label="取消下次回診" title="取消這次預約">×</button></span></div>`}
-  else $('visitNext').innerHTML='';
+  const today=dkey(new Date()),ups=upcomingAll();
+  $('visitNext').innerHTML=ups.map(up=>{const n=Math.round((parseKey(up.next)-parseKey(today))/864e5);
+    return `<div class="vNext${n<=3?' soon':''}" data-id="${esc(up.id)}"><span aria-hidden="true">📅</span><span>${ups.length>1?'回診':'下次回診'} <b>${mdW(up.next)}</b>・${n===0?'就是今天':n===1?'明天':'還有 '+n+' 天'}${up.clinic?`<span class="vMeta">🏥 ${esc(up.clinic)}</span>`:''}</span><span class="vBtns"><button type="button" data-na="edit" aria-label="更改這次回診" title="更改">✏️</button><button type="button" data-na="clear" aria-label="取消這次回診" title="取消這次預約">×</button></span></div>`}).join('');
   const vs=visits.filter(v=>!v.appt).sort((a,b)=>a.day<b.day?1:a.day>b.day?-1:(b.ts||0)-(a.ts||0));
   if(!vs.length){el.innerHTML='<li class="lumpEmpty"><span class="ei" aria-hidden="true">📋</span>還沒有看診紀錄</li>';return}
   el.innerHTML=vs.map(v=>{const y=v.day.slice(0,4)!==today.slice(0,4)?v.day.slice(0,4)+'/':'';
@@ -2084,7 +2103,7 @@ let vfEditing=null;
 function openVF(v){
   vfEditing=v||null;
   const isAppt=v&&v.appt,today=dkey(new Date()),up=upcoming();
-  $('vfTitle').textContent=!v?'新增回診紀錄':isAppt?'更改下次回診':'編輯回診紀錄';
+  $('vfTitle').textContent=!v?'新增回診紀錄':isAppt?'更改回診預約':'編輯回診紀錄';
   const last=visits.filter(x=>!x.appt).sort((a,b)=>a.day<b.day?1:-1)[0];
   $('vfDay').value=v&&!isAppt?v.day:today;$('vfDay').max=today;
   $('vfClinic').value=v?v.clinic||'':(up&&up.clinic)||(last&&last.clinic)||'';
@@ -2092,7 +2111,6 @@ function openVF(v){
   $('clinicList').innerHTML=[...new Set(visits.map(x=>x.clinic).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('');
   $('vfOv').classList.add('on');setTimeout(()=>$(isAppt?'vfNext':v?'vfNote':'vfReason').focus(),50);
 }
-function clearUpcoming(){const today=dkey(new Date());visits=visits.filter(v=>!(v.appt&&v.next>=today));for(const v of visits)if(v.next&&v.next>=today)v.next=''}
 $('visitAdd').onclick=()=>openVF();
 $('vfCancel').onclick=()=>close('vfOv');
 $('vfForm').addEventListener('submit',ev=>{
@@ -2105,24 +2123,26 @@ $('vfForm').addEventListener('submit',ev=>{
     if(!rec.next){$('vfReason').focus();flash('看診原因、醫生說的話或下次回診，至少填一個');return}
     if(rec.next<today){flash('下次回診要選今天以後的日期');$('vfNext').focus();return}
     // 只有預約
-    clearUpcoming();visits.push({id:uid(),appt:true,day:today,clinic:rec.clinic,next:rec.next,ts:Date.now()});
-    close('vfOv');putVisits();flash('已設定下次回診 '+mdW(rec.next));return;
+    if(ed&&ed.appt){ed.next=rec.next;ed.clinic=rec.clinic}
+    else visits.push({id:uid(),appt:true,day:today,clinic:rec.clinic,next:rec.next,ts:Date.now()});
+    close('vfOv');putVisits();flash(ed?'已更新回診預約':'已新增回診預約 '+mdW(rec.next));return;
   }
   if(rec.next&&rec.next<=rec.day){flash('下次回診要在看診日期之後');$('vfNext').focus();return}
   if(ed&&!ed.appt)Object.assign(ed,rec);
   else{
     if(ed)visits=visits.filter(x=>x.id!==ed.id);          // 預約變成實際看診
-    visits=visits.filter(x=>!(x.appt&&x.next<=rec.day));  // 已經去看過的預約就移掉
-    if(rec.next)clearUpcoming();
+    visits=visits.filter(x=>!(x.appt&&x.next===rec.day&&(!x.clinic||!rec.clinic||x.clinic===rec.clinic)));  // 這天的預約已經去看了
     visits.push({id:uid(),...rec,ts:Date.now()});
   }
   close('vfOv');putVisits();flash(ed&&!ed.appt?'已更新':'已新增回診紀錄');
 });
 $('visitNext').addEventListener('click',async e=>{
-  const b=e.target.closest('button');if(!b)return;const up=upcoming();if(!up)return;
-  if(b.id==='naEdit')openVF(up);
-  if(b.id==='naClear'){if(!await askDelete('取消 '+mdW(up.next)+' 的回診？'))return;
-    const snap=JSON.parse(JSON.stringify(visits));clearUpcoming();putVisits();lastUndo=()=>{visits=snap;putVisits()};flash('已取消下次回診',true)}
+  const b=e.target.closest('button[data-na]');if(!b)return;const up=visits.find(v=>v.id===b.closest('[data-id]').dataset.id);if(!up)return;
+  if(b.dataset.na==='edit')openVF(up);
+  else{if(!await askDelete('取消 '+mdW(up.next)+' 的回診？'))return;
+    const snap=JSON.parse(JSON.stringify(visits));
+    if(up.appt)visits=visits.filter(v=>v.id!==up.id);else up.next='';
+    putVisits();lastUndo=()=>{visits=snap;putVisits()};flash('已取消這次回診',true)}
 });
 $('visitList').addEventListener('click',async e=>{
   const t=e.target.closest('[data-vedit],[data-vdel]');if(!t)return;
