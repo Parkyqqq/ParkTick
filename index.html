@@ -674,7 +674,7 @@ h2{font-size:17px;margin-bottom:12px}
       <div class="seg" id="wxTW"></div>
       </details>
     </div>
-    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-18 17:15:00</p>
+    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-18 17:24:21</p>
   </form>
 </div>
 
@@ -944,6 +944,7 @@ details.adv[open]>summary .chev{transform:rotate(180deg)}
 .tPick button{flex:1;min-height:40px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px}
 .tPick button[aria-pressed=true]{border-color:#7fb2e0;background:rgba(127,178,224,.12)}
 .tReset{background:none;border:0;padding:0;margin-top:8px;min-height:0;height:auto;font-size:12.5px;color:var(--sub);text-decoration:underline;cursor:pointer}
+.dayRow[hidden],.stat[hidden]{display:none!important}
 </style>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="undo">復原</button></div>
 
@@ -2473,7 +2474,7 @@ const packT=i=>({min:r1(i.min),max:r1(i.max),h:[...Array(24)].map((_,k)=>r1(i.ho
 const unpackT=s=>({min:s.min,max:s.max,hours:s.h||[],rain:s.p||[]});
 async function renderTemp(){
   const sec=$('tempRow');
-  if(view!=='day'){sec.hidden=true;return}
+  if(view!=='day'){sec.hidden=true;syncWxCard();return}
   const d=day,today=dkey(new Date()),saved=(moods[d]||{}).temp;
   let info=null;
   if(saved&&(d!==today||!wxCfg))info=unpackT(saved);
@@ -2486,8 +2487,8 @@ async function renderTemp(){
     }else if(saved)info=unpackT(saved);
   }
   if(day!==d)return;
-  if(!info||info.max==null){sec.hidden=true;return}
-  sec.hidden=false;
+  if(!info||info.max==null){sec.hidden=true;syncWxCard();return}
+  sec.hidden=false;syncWxCard();
   $('tRange').textContent=Math.round(info.min)+'° – '+Math.round(info.max)+'°';
   {const sv=(moods[day]||{}).temp,loc=(day===today&&wxCfg)?wxLocName():((sv&&sv.loc)||'');$('tLoc').textContent=loc&&loc!=='目前位置'?'📍'+loc:'';
    const mm=moods[day]||{},w=mm.weather||(info.code!=null?wmo(info.code):''),own=!!(mm.weather&&!mm.wxAuto);
@@ -2504,6 +2505,8 @@ const WXK='parktick-wx';let wxCfg=null;try{wxCfg=JSON.parse(localStorage.getItem
 let wxSkip=new Set();try{wxSkip=new Set(JSON.parse(localStorage.getItem('parktick-wx-skip')||'[]'))}catch(e){}
 let wxCache=null,wxFetching=null,wxT=0;
 const wmo=c=>c==null?'':c<=1?'晴天':c<=48?'陰天':'雨天';
+// 有天氣列（預報或同步來的氣溫）時，就不顯示手動選天氣的方框
+function syncWxCard(){const wc=document.querySelector('.stat[aria-label="天氣"]');if(!wc)return;const strip=!$('tempRow').hidden||(view==='day'&&!!wxCfg);wc.hidden=strip;$('dayRow').hidden=view!=='day'||strip}
 function wxLocName(){return !wxCfg?'':wxCfg.geo?(wxCfg.city||'目前位置'):wxCfg.name}
 async function wxCity(){
   if(!wxCfg||!wxCfg.geo)return;const k=wxCfg.lat+','+wxCfg.lon;if(wxCfg.city&&wxCfg.cityAt===k)return;
@@ -2537,7 +2540,7 @@ async function autoWeather(){
   if((moods[d]||{}).weather||wxSkip.has(d))return;
   try{const m=await wxFetch();const v=wmo(m[d]&&m[d].code);if(v&&day===d&&!(moods[d]||{}).weather){putDay(d,'weather',v);putDay(d,'wxAuto','1')}}catch(e){}
 }
-{const _render=render;render=function(){_render();renderTemp();try{const wc=document.querySelector('.stat[aria-label="天氣"]');if(wc){wc.hidden=!!wxCfg;if(wxCfg)$('dayRow').hidden=true}}catch(e){}try{if(view==='day'&&(moods[day]||{}).wxAuto&&(moods[day]||{}).weather){const loc=((moods[day].temp||{}).loc)||(wxCfg&&wxCfg.name)||'';$('wxTxt').innerHTML=esc(moods[day].weather)+'<span class="wxSrc" title="'+esc((loc?'依'+loc+'的':'依')+'天氣預報自動帶入，點下面的按鈕可以自己改')+'">預報</span>'}}catch(e){}clearTimeout(wxT);wxT=setTimeout(autoWeather,400)}}
+{const _render=render;render=function(){_render();renderTemp();try{const wc=document.querySelector('.stat[aria-label="天氣"]');if(wc)syncWxCard()}catch(e){}try{if(view==='day'&&(moods[day]||{}).wxAuto&&(moods[day]||{}).weather){const loc=((moods[day].temp||{}).loc)||(wxCfg&&wxCfg.name)||'';$('wxTxt').innerHTML=esc(moods[day].weather)+'<span class="wxSrc" title="'+esc((loc?'依'+loc+'的':'依')+'天氣預報自動帶入，點下面的按鈕可以自己改')+'">預報</span>'}}catch(e){}clearTimeout(wxT);wxT=setTimeout(autoWeather,400)}}
 $('tEdit').onclick=()=>{const p=$('tPick');p.hidden=!p.hidden;$('tEdit').setAttribute('aria-expanded',String(!p.hidden));const mm=moods[day]||{};$('tReset').hidden=p.hidden||!(mm.weather&&!mm.wxAuto)};
 $('tPick').onclick=e=>{const t=e.target.closest('[data-tw]');if(!t)return;const d=day;wxSkip.add(d);try{localStorage.setItem('parktick-wx-skip',JSON.stringify([...wxSkip].slice(-400)))}catch(err){}
   $('tPick').hidden=true;$('tEdit').setAttribute('aria-expanded','false');putDay(d,'weather',t.dataset.tw);putDay(d,'wxAuto','')};
