@@ -160,6 +160,7 @@ body{padding-bottom:96px}
     <button class="big p" id="addPoop"><span class="num">＋ Poop</span><span id="poopHint">記一筆</span></button>
   </section>
 
+  <section class="alerts" id="alerts" hidden aria-label="提醒"></section>
   <section class="sum" id="daySum" aria-label="今日總計">
     <div class="stat foodCard">
       <div class="lab">Food</div>
@@ -519,6 +520,7 @@ h2{font-size:17px;margin-bottom:12px}
       </div>
     </div>
     <div class="fld"><label for="oDate">開封日期</label><input id="oDate" type="date" required></div>
+    <div class="fld" id="oLeftFld"><label for="oLeft">目前剩多少</label><div class="amtRow"><input id="oLeft" type="number" min="0" step="any" inputmode="decimal"><span class="unit">g</span></div><span class="tip" style="margin:0">填了之後，每記一筆正餐會自動扣掉，算出還能吃幾天。新開的一包就填整包重量。</span></div>
     <div class="btns"><button type="button" class="ghost" id="cancelOpen">取消</button><button type="submit" class="go">儲存</button></div>
   </form>
 </div>
@@ -672,7 +674,7 @@ h2{font-size:17px;margin-bottom:12px}
       <div class="seg" id="wxTW"></div>
       </details>
     </div>
-    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-18 15:27:25</p>
+    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-18 17:15:00</p>
   </form>
 </div>
 
@@ -916,6 +918,32 @@ details.adv[open]>summary .chev{transform:rotate(180deg)}
 @keyframes picHopBeat{0%,10%,50%,63%,100%{transform:translateY(0) scale(1)}3%{transform:translateY(-12px) scale(1)}6%{transform:translateY(0) scale(1)}8%{transform:translateY(-4px) scale(1)}53%{transform:translateY(0) scale(1.1)}56%{transform:translateY(0) scale(1)}60%{transform:translateY(0) scale(1.07)}}
 .statPic{animation-name:avatarNod!important;animation-duration:4.5s!important;animation-delay:.8s!important;animation-timing-function:ease-in-out!important;transform-origin:50% 85%}
 @media(prefers-reduced-motion:reduce){.statPic{animation-name:none!important}}
+.alerts{display:grid;gap:8px;margin-top:12px}
+.al{border:1px solid var(--line);border-radius:16px;padding:10px 12px 6px;background:var(--card)}
+.al.yel{border-color:rgba(224,161,90,.55);background:rgba(224,161,90,.08)}
+.al.red{border-color:rgba(226,110,110,.6);background:rgba(226,110,110,.09)}
+.alH{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:600;margin-bottom:2px}
+.al.yel .alH{color:#e0a15a}.al.red .alH{color:#f09595}
+[data-pt=light] .al.yel .alH{color:#a5620f}[data-pt=light] .al.red .alH{color:#b23a3a}
+.alX{background:none;border:0;color:var(--sub);font-size:20px;min-height:32px;width:36px;padding:0;border-radius:8px}
+.alI{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:9px 2px;color:var(--ink);font:inherit;min-height:0}
+.alI:first-of-type{border-top:0}
+.alI .ic{font-size:18px;line-height:1.35}
+.alI .tx b{font-weight:600;font-size:15px}
+.alI .tx small{display:block;color:var(--sub);font-size:12.5px;margin-top:1px}
+.alI .alGo{margin-left:auto;color:var(--sub);font-size:18px}
+.oLeft{color:var(--sub)}
+.oLeft.warn{color:#e0a15a}
+[data-pt=light] .oLeft.warn{color:#a5620f}
+.tCond{font-size:15px;font-weight:400}
+.tEdit{background:none;border:0;padding:0;margin:0 8px 0 2px;min-height:0;height:28px;width:28px;border-radius:8px;color:var(--sub);font-size:15px;cursor:pointer;vertical-align:1px}
+.tEdit:hover,.tEdit[aria-expanded=true]{background:var(--sun)}
+.tEdit.own{color:#5b9bd5;font-weight:700}
+.tPick{display:flex;gap:6px;margin-top:10px}
+.tPick[hidden]{display:none}
+.tPick button{flex:1;min-height:40px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px}
+.tPick button[aria-pressed=true]{border-color:#7fb2e0;background:rgba(127,178,224,.12)}
+.tReset{background:none;border:0;padding:0;margin-top:8px;min-height:0;height:auto;font-size:12.5px;color:var(--sub);text-decoration:underline;cursor:pointer}
 </style>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="undo">復原</button></div>
 
@@ -1158,9 +1186,9 @@ function renderPeriod(today){
   $('pFood').innerHTML=kbHTML(ab,ad);$('pFood').classList.toggle('two',!!(ab&&ad));
   $('pWater').textContent=wd.length?fmt(Math.round(tw/wd.length)):0;
   $('pPoop').textContent=rows.length?fmt(Math.round(tp/rows.length*10)/10):0;
-  $('pFoodMeta').textContent=fd.length?'共 '+fmt(tf)+' g・記錄 '+fd.length+' 天':'';
-  $('pWaterMeta').textContent=wd.length?'共 '+fmt(tw)+' ml・記錄 '+wd.length+' 天':'';
-  {const pb=logs.filter(x=>x.type==='poop'&&x.day>=a&&x.day<=b&&x.state&&x.state!=='正常');$('pPoopMeta').textContent=tp?'共 '+tp+' 次'+(pb.length?'・'+poopStates(pb):''):''}
+  $('pFoodMeta').textContent=fd.length?'記錄 '+fd.length+' 天':'';
+  $('pWaterMeta').textContent=wd.length?'記錄 '+wd.length+' 天':'';
+  {const pb=logs.filter(x=>x.type==='poop'&&x.day>=a&&x.day<=b&&x.state&&x.state!=='正常');const pdn=new Set(logs.filter(x=>x.type==='poop'&&x.day>=a&&x.day<=b).map(x=>x.day)).size;$('pPoopMeta').textContent=tp?'記錄 '+pdn+' 天'+(pb.length?'・'+poopStates(pb):''):''}
   const fut=[];for(let k=addDays(today,1);k<=b;k=addDays(k,1))if(k>=a&&apptsOn(k).length)fut.push(k);
   $('pList').innerHTML=rows.map(r=>{const d=parseKey(r.k);return `<li class="prow" data-day="${r.k}" tabindex="0" role="button">
     <span class="dt">${d.getMonth()+1}/${d.getDate()}<small>週${WD[d.getDay()]}${r.k===today?'・今天':''}</small></span>
@@ -1270,7 +1298,7 @@ function render(){
   const act=os.filter(o=>!doneOn(o)).length;
   $('openCnt').textContent=act?act+' 包':'';
   $('openList').innerHTML=os.length?os.map(o=>`<li class="${doneOn(o)?'done':''}"><div class="dot food">${mIcon(o.meal)}</div>
-      <div><div class="what">${esc([[o.brand,o.product].filter(Boolean).join(' '),o.flavor].filter(Boolean).join('・')||'未命名')}${o.store==='冷藏'?' <span title="冷藏" aria-label="冷藏">❄️</span>':o.store==='冷凍'?' <span title="冷凍" aria-label="冷凍">🧊</span>':''}</div><div class="note">${o.kind?`<span class="kd">${esc(o.kind)}</span>・`:''}${esc(doneOn(o)?(isToday?doneTxt(o):openTxt(o.date,day)+'・這天吃完'):openTxt(o.date,day))}</div></div>
+      <div><div class="what">${esc([[o.brand,o.product].filter(Boolean).join(' '),o.flavor].filter(Boolean).join('・')||'未命名')}${o.store==='冷藏'?' <span title="冷藏" aria-label="冷藏">❄️</span>':o.store==='冷凍'?' <span title="冷凍" aria-label="冷凍">🧊</span>':''}</div><div class="note">${o.kind?`<span class="kd">${esc(o.kind)}</span>・`:''}${esc(doneOn(o)?(isToday?doneTxt(o):openTxt(o.date,day)+'・這天吃完'):openTxt(o.date,day))}</div>${isToday&&o.left!=null&&!o.doneAt?openLeftHTML(o):''}</div>
       <div class="act"><button data-odone="${esc(o.id)}" aria-label="${o.doneAt?'取消吃完':'吃完了'}" title="${o.doneAt?'取消吃完':'吃完了'}">✅</button>${moreMenu('data-oedit','data-odel',o.id)}</div></li>`).join('')
     :`<li class="empty" style="display:block"><span class="ei" aria-hidden="true">🫙</span>${isToday?'目前沒有開封中的食物':'這天沒有開封中的食物'}</li>`;
 
@@ -1824,7 +1852,7 @@ let oKind='飼料',sKind='飼料';
 const defKind=m=>m==='正餐'?'飼料':'';
 function openOpen(o){
   oEditing=o||null;oMeal=o?o.meal:'正餐';oKind=o?(o.kind||''):defKind(oMeal);paintKind('o',oMeal,oKind);
-  $('oBrand').value=o?o.brand:'';$('oProduct').value=o?o.product:'';$('oFlavor').value=o&&o.flavor||'';$('oDate').value=o?o.date:day;
+  $('oBrand').value=o?o.brand:'';$('oProduct').value=o?o.product:'';$('oLeft').value=o&&o.left!=null?Math.round(openLeft(o)):'';$('oLeftFld').hidden=!(oMeal==='正餐'&&oKind==='飼料');$('oFlavor').value=o&&o.flavor||'';$('oDate').value=o?o.date:day;
   oStore=o&&(o.store==='冷藏'||o.store==='冷凍')?o.store:'常溫';setSeg('oStoreSeg',oStore);
   setSeg('oMealSeg',oMeal);oLists();
   $('openOv').classList.add('on');setTimeout(()=>$('oBrand').focus(),50);
@@ -1832,8 +1860,8 @@ function openOpen(o){
 $('addOpen').onclick=e=>{e.preventDefault();e.stopPropagation();openOpen()};
 try{if(localStorage.getItem('parktick-opens')==='closed')$('opensBox').open=false}catch(e){}
 $('opensBox').addEventListener('toggle',()=>{try{localStorage.setItem('parktick-opens',$('opensBox').open?'open':'closed')}catch(e){}});
-$('oKindSeg').onclick=e=>{const v=e.target.dataset.v;if(v){oKind=kindClick('o',oMeal,oKind,v);paintKind('o',oMeal,oKind)}};
-$('oMealSeg').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==oMeal){oMeal=v;oKind=defKind(v);paintKind('o',v,oKind);setSeg('oMealSeg',v);oLists()}};
+$('oKindSeg').onclick=e=>{const v=e.target.dataset.v;if(v){oKind=kindClick('o',oMeal,oKind,v);paintKind('o',oMeal,oKind);$('oLeftFld').hidden=!(oMeal==='正餐'&&oKind==='飼料')}};
+$('oMealSeg').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==oMeal){oMeal=v;oKind=defKind(v);paintKind('o',v,oKind);setSeg('oMealSeg',v);$('oLeftFld').hidden=!(v==='正餐'&&oKind==='飼料');oLists()}};
 $('oStoreSeg').onclick=e=>{const v=e.target.dataset.v;if(v){oStore=v;setSeg('oStoreSeg',v)}};
 for(const id of['oBrand','oProduct'])for(const ev of['input','focus'])$(id).addEventListener(ev,oLists);
 $('oProduct').addEventListener('input',()=>{
@@ -1846,6 +1874,7 @@ $('openForm').addEventListener('submit',ev=>{
   ev.preventDefault();
   const o={...(oEditing&&oEditing.doneAt?{doneAt:oEditing.doneAt}:{}),id:oEditing?oEditing.id:uid(),meal:oMeal,kind:KINDS[oMeal]?oKind:'',store:oStore,brand:$('oBrand').value.trim(),product:$('oProduct').value.trim(),flavor:hasFl(oMeal,oKind)?$('oFlavor').value.trim():'',date:$('oDate').value};
   if(!o.brand&&!o.product){$('oBrand').focus();return}
+  {const lv=$('oLeft').value.trim();if(oMeal==='正餐'&&oKind==='飼料'&&lv!==''&&!isNaN(+lv)){const prev=oEditing&&oEditing.left!=null?Math.round(openLeft(oEditing)):null;if(prev!==null&&Math.round(+lv)===prev){o.left=oEditing.left;o.leftAt=oEditing.leftAt}else{o.left=+lv;o.leftAt=Date.now()}}}
   const i=opens.findIndex(x=>x.id===o.id);if(i>=0)opens[i]=o;else opens.push(o);
   close('openOv');putOpens();flash(oEditing?'已更新':'已新增開封紀錄');oEditing=null;
 });
@@ -2243,6 +2272,72 @@ addEventListener('resize',()=>{try{fitNums()}catch(e){}});
 try{document.fonts&&document.fonts.ready.then(()=>{try{fitNums()}catch(e){}})}catch(e){}
 {const _rAv=render;render=function(...a){const r=_rAv.apply(this,a);try{updateAvatar();fitNums()}catch(e){}return r}}
 
+/* ---------- 開封中：還剩多少、還能吃幾天 ---------- */
+const nm=v=>String(v||'').trim().toLowerCase();
+function eatenOf(o,since,until){ // 這包在 since~until 之間被吃掉幾 g
+  let t=0;const B=nm(o.brand),P=nm(o.product);
+  const hit=(b,p)=>(!B||nm(b)===B)&&(!P||nm(p)===P)&&(B||P);
+  for(const x of logs){
+    if(x.type!=='food'||x.ts<since||(until&&x.ts>=until))continue;
+    if(Array.isArray(x.foods)&&x.foods.length>1){for(const i of x.foods)if((i.unit||'g')==='g'&&hit(i.brand,i.product))t+=+i.amount||0}
+    else if(unitOf(x)==='g'&&hit(x.brand,x.product))t+=+x.amount||0;
+  }
+  return t;
+}
+function openLeft(o){return o.left==null?null:Math.max(0,o.left-eatenOf(o,o.leftAt||0))}
+function openRate(o){ // 最近 7 天（不含今天）平均一天吃幾 g
+  const t0=parseKey(dkey(new Date()))-0,since=t0-7*864e5;
+  const e=eatenOf(o,since,t0);if(e>0){const nd=new Set(logs.filter(x=>x.type==='food'&&x.ts>=since&&x.ts<t0).map(x=>x.day)).size||7;return e/nd}
+  const e2=eatenOf(o,o.leftAt||since,Date.now()),days=Math.max(1,(Date.now()-(o.leftAt||since))/864e5);return e2>0?e2/days:0;
+}
+function openLeftHTML(o){
+  const L=openLeft(o),r=openRate(o),d=r>0?Math.floor(L/r):null;
+  const warn=d!=null&&d<=3;
+  return `<div class="note oLeft${warn?' warn':''}">約剩 ${fmt(Math.round(L))} g${d!=null?'・'+(d<=0?'今天就會吃完':'還能吃 '+d+' 天'):''}</div>`;
+}
+
+/* ---------- 異常提醒 ---------- */
+const ALX='parktick-alert-x';
+function alertsFor(today){
+  const add=(n,k)=>dkey(new Date(parseKey(n)-0+k*864e5));
+  const y=add(today,-1),prev=[...Array(7)].map((_,i)=>add(y,-(i+1)));
+  const red=[],yel=[],md=k=>{const d=parseKey(k);return (d.getMonth()+1)+'/'+d.getDate()};
+  const avg=a=>a.reduce((p,v)=>p+v,0)/a.length;
+  // 喝水
+  const wt=k=>sum(k,'water'),hasW=k=>logs.some(x=>x.day===k&&x.type==='water');
+  {const pw=prev.map(wt).filter(v=>v>0);if(pw.length>=3&&hasW(y)){const a=avg(pw),v=wt(y);if(v<a*0.5)yel.push({id:'water',day:y,ic:'💧',t:'昨天喝水 '+fmt(Math.round(v))+' ml，比平常少一半',s:'最近 7 天平均約 '+fmt(Math.round(a))+' ml'})}}
+  // 飯量（飼料）
+  const kt=k=>{const b=kibble(k);return b.早餐+b.晚餐};
+  {const pf=prev.map(kt).filter(v=>v>0);const v=kt(y);if(pf.length>=3&&v>0){const a=avg(pf);if(v<a*0.65)yel.push({id:'food',day:y,ic:'🍚',t:'昨天吃得比平常少 '+Math.round((1-v/a)*100)+'%',s:fmt(Math.round(v))+' g，平常約 '+fmt(Math.round(a))+' g'})}}
+  // Poop：帶血、拉肚子
+  for(const k of [today,y]){const ps=logs.filter(x=>x.day===k&&x.type==='poop');const w=k===today?'今天':'昨天';
+    if(ps.some(x=>x.color==='帶血'))red.push({id:'blood-'+k,day:k,ic:'🩸',t:w+'的 Poop 帶血',s:md(k)+'・建議拍照，必要時聯絡醫院'});
+    const dn=ps.filter(x=>x.state==='拉肚子').length;if(dn)red.push({id:'diar-'+k,day:k,ic:'💩',t:w+'拉肚子'+(dn>1?' '+dn+' 次':''),s:md(k)+'・留意喝水和精神'});}
+  // Poop：連續不正常
+  {const bad=k=>logs.some(x=>x.day===k&&x.type==='poop'&&x.state&&x.state!=='正常');let st=bad(today)?today:bad(y)?y:null,ds=[];while(st&&bad(st)){ds.unshift(st);st=add(st,-1)}
+   if(ds.length>=2){const ss=[...new Set(logs.filter(x=>x.type==='poop'&&ds.includes(x.day)&&x.state&&x.state!=='正常').map(x=>x.state))];yel.push({id:'poopstreak',day:ds[ds.length-1],ic:'💩',t:'連續 '+ds.length+' 天 Poop '+(ss.length===1?ss[0]:'不太正常'),s:ds.map(md).join('、')})}}
+  // Energy：連續 Sleepy
+  {const sl=k=>(moods[k]||{}).mood==='懶洋洋';let st=sl(today)?today:sl(y)?y:null,ds=[];while(st&&sl(st)){ds.unshift(st);st=add(st,-1)}
+   if(ds.length>=3)yel.push({id:'sleepy',day:ds[ds.length-1],ic:'😴',t:'已經 '+ds.length+' 天都是 Sleepy',s:md(ds[0])+' – '+md(ds[ds.length-1])})}
+  let x={};try{x=JSON.parse(localStorage.getItem(ALX)||'{}')}catch(e){}
+  const keep=a=>a.filter(i=>x[i.id]!==today);
+  return {red:keep(red),yel:keep(yel)};
+}
+function paintAlerts(today){
+  const el=$('alerts');if(!el)return;
+  if(view!=='day'||day!==today){el.hidden=true;return}
+  const {red,yel}=alertsFor(today);
+  const box=(cls,title,items)=>items.length?`<div class="al ${cls}"><div class="alH"><span>${title}</span><button type="button" class="alX" data-alx="${items.map(i=>i.id).join(',')}" aria-label="關閉這些提醒" title="今天不再顯示">×</button></div>${items.map(i=>`<button type="button" class="alI" data-alday="${i.day}"><span class="ic" aria-hidden="true">${i.ic}</span><span class="tx"><b>${esc(i.t)}</b><small>${esc(i.s)}</small></span><span class="alGo" aria-hidden="true">›</span></button>`).join('')}</div>`:'';
+  const h=box('red','需要盡快留意',red)+box('yel','跟平常不太一樣',yel);
+  el.innerHTML=h;el.hidden=!h;
+}
+$('alerts').addEventListener('click',e=>{
+  const x=e.target.closest('[data-alx]');
+  if(x){let m={};try{m=JSON.parse(localStorage.getItem(ALX)||'{}')}catch(err){}const t=dkey(new Date());for(const k of Object.keys(m))if(m[k]!==t)delete m[k];for(const id of x.dataset.alx.split(','))m[id]=t;try{localStorage.setItem(ALX,JSON.stringify(m))}catch(err){}paintAlerts(t);return}
+  const it=e.target.closest('[data-alday]');if(it){day=it.dataset.alday;view='day';render();window.scrollTo({top:0})}
+});
+{const _rAl=render;render=function(...a){const r=_rAl.apply(this,a);try{paintAlerts(dkey(new Date()))}catch(e){}return r}}
+
 /* ---------- GitHub 設定畫面 ---------- */
 function fmtTime(t){const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())}
 function ghStatus(state){
@@ -2353,7 +2448,7 @@ $('importFile').onchange=async e=>{
 
 /* ---------- 天氣自動帶入（Open-Meteo） ---------- */
 {const dr=$('dayRow');const sec=document.createElement('section');sec.className='tempRow';sec.id='tempRow';sec.hidden=true;
- sec.innerHTML='<div class="tHead"><span class="lab">天氣<span class="tLoc" id="tLoc"></span><span class="tRainTxt" id="tRain"></span></span><span class="tRange"><span class="tCond" id="tCond"></span><span id="tRange"></span></span></div><svg id="tChart" role="img" aria-label="各時段氣溫"></svg>';
+ sec.innerHTML='<div class="tHead"><span class="lab">天氣<span class="tLoc" id="tLoc"></span><span class="tRainTxt" id="tRain"></span></span><span class="tRange"><span class="tCond" id="tCond"></span><button type="button" class="tEdit" id="tEdit" aria-expanded="false" aria-label="修改天氣" title="修改天氣">✎</button><span id="tRange"></span></span></div><div class="tPick" id="tPick" hidden><button type="button" data-tw="雨天">🌧️ 雨天</button><button type="button" data-tw="陰天">☁️ 陰天</button><button type="button" data-tw="晴天">☀️ 晴天</button></div><button type="button" class="tReset" id="tReset" hidden>恢復成預報的天氣</button><svg id="tChart" role="img" aria-label="各時段氣溫"></svg>';
  dr.after(sec);}
 let tDrawn=null;
 function drawTemp(info,isToday){
@@ -2395,7 +2490,11 @@ async function renderTemp(){
   sec.hidden=false;
   $('tRange').textContent=Math.round(info.min)+'° – '+Math.round(info.max)+'°';
   {const sv=(moods[day]||{}).temp,loc=(day===today&&wxCfg)?wxLocName():((sv&&sv.loc)||'');$('tLoc').textContent=loc&&loc!=='目前位置'?'📍'+loc:'';
-   const w=(moods[day]||{}).weather||(info.code!=null?wmo(info.code):'');$('tCond').textContent=w?({'晴天':'☀️','陰天':'☁️','雨天':'🌧️'}[w]||'')+' '+w+'　':''}
+   const mm=moods[day]||{},w=mm.weather||(info.code!=null?wmo(info.code):''),own=!!(mm.weather&&!mm.wxAuto);
+   $('tCond').textContent=w?({'晴天':'☀️','陰天':'☁️','雨天':'🌧️'}[w]||'')+' '+w:'';
+   $('tEdit').classList.toggle('own',own);$('tEdit').title=own?'天氣是自己改過的，點一下可以再改或恢復預報':'修改天氣';$('tEdit').setAttribute('aria-label',$('tEdit').title);
+   $('tReset').hidden=!own||$('tPick').hidden;
+   for(const x of $('tPick').querySelectorAll('button'))x.setAttribute('aria-pressed',x.dataset.tw===w)}
   drawTemp(info,day===dkey(new Date()));tDrawn=info;
 }
 try{new ResizeObserver(()=>{if(tDrawn&&!$('tempRow').hidden)drawTemp(tDrawn,day===dkey(new Date()))}).observe($('tempRow'))}catch(e){}
@@ -2439,6 +2538,10 @@ async function autoWeather(){
   try{const m=await wxFetch();const v=wmo(m[d]&&m[d].code);if(v&&day===d&&!(moods[d]||{}).weather){putDay(d,'weather',v);putDay(d,'wxAuto','1')}}catch(e){}
 }
 {const _render=render;render=function(){_render();renderTemp();try{const wc=document.querySelector('.stat[aria-label="天氣"]');if(wc){wc.hidden=!!wxCfg;if(wxCfg)$('dayRow').hidden=true}}catch(e){}try{if(view==='day'&&(moods[day]||{}).wxAuto&&(moods[day]||{}).weather){const loc=((moods[day].temp||{}).loc)||(wxCfg&&wxCfg.name)||'';$('wxTxt').innerHTML=esc(moods[day].weather)+'<span class="wxSrc" title="'+esc((loc?'依'+loc+'的':'依')+'天氣預報自動帶入，點下面的按鈕可以自己改')+'">預報</span>'}}catch(e){}clearTimeout(wxT);wxT=setTimeout(autoWeather,400)}}
+$('tEdit').onclick=()=>{const p=$('tPick');p.hidden=!p.hidden;$('tEdit').setAttribute('aria-expanded',String(!p.hidden));const mm=moods[day]||{};$('tReset').hidden=p.hidden||!(mm.weather&&!mm.wxAuto)};
+$('tPick').onclick=e=>{const t=e.target.closest('[data-tw]');if(!t)return;const d=day;wxSkip.add(d);try{localStorage.setItem('parktick-wx-skip',JSON.stringify([...wxSkip].slice(-400)))}catch(err){}
+  $('tPick').hidden=true;$('tEdit').setAttribute('aria-expanded','false');putDay(d,'weather',t.dataset.tw);putDay(d,'wxAuto','')};
+$('tReset').onclick=()=>{const d=day;wxSkip.delete(d);try{localStorage.setItem('parktick-wx-skip',JSON.stringify([...wxSkip]))}catch(err){}$('tPick').hidden=true;$('tReset').hidden=true;$('tEdit').setAttribute('aria-expanded','false');putDay(d,'wxAuto','');putDay(d,'weather','');setTimeout(autoWeather,50)};
 $('wxs').addEventListener('click',e=>{if(!e.target.closest('[data-wx]'))return;wxSkip.add(day);try{localStorage.setItem('parktick-wx-skip',JSON.stringify([...wxSkip].slice(-400)))}catch(err){}if((moods[day]||{}).wxAuto)putDay(day,'wxAuto','')},true);
 $('wxGeo').onclick=()=>{
   if(!navigator.geolocation){wxStatus('這個瀏覽器不支援定位，請改用城市搜尋');return}
