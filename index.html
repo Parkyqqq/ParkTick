@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2d2d2d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ParkTick">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>try{if(localStorage.getItem('parktick-theme')==='light')document.documentElement.dataset.pt='light'}catch(e){}</script>
 <title>ParkTick</title>
 <meta name="claude:search" content="一個記錄狗狗每天吃飯與喝水的小工具。可以一鍵新增餵食或喝水紀錄、填寫份量與時間，查看每天的總量、目標進度與時間軸，也能記錄每天的精神、天氣和便便，並切換成每週、每月的總覽；另有開封中與食物庫存清單，可記錄數量與有效期限。類似寵物日記或飲食追蹤 app，名為 ParkTick，深灰底配白色的簡約設計，資料可以和家人共用。">
@@ -604,6 +612,10 @@ h2{font-size:17px;margin-bottom:12px}
       <h3>GitHub 同步</h3>
       <p class="ghStatus" id="ghStatus">尚未設定</p>
       <div class="btns" style="justify-content:flex-start;flex-wrap:wrap;margin-bottom:10px"><button type="button" class="ghost" id="ghSyncNow">立即同步</button></div>
+      <div class="fld" id="pasteLinkFld"><label for="pasteLink">貼上設定連結</label>
+        <div class="amtRow"><input id="pasteLink" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://…#setup=…"><button type="button" class="ghost" id="pasteLinkGo" style="padding:0 14px;flex:none">連線</button></div>
+        <span class="tip" style="margin:0">加到主畫面的 App 跟瀏覽器是分開的，第一次打開時把設定連結貼在這裡就能同步。</span>
+      </div>
       <details class="adv" id="ghAdv"><summary><span>進階設定（帳號、儲存庫、token）</span><span class="chev" aria-hidden="true">▾</span></summary>
       <div class="row2">
         <div class="fld"><label for="ghOwner">GitHub 帳號</label><input id="ghOwner" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例：myname"></div>
@@ -658,7 +670,7 @@ h2{font-size:17px;margin-bottom:12px}
       <div class="seg" id="wxTW"></div>
       </details>
     </div>
-    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-18 11:13:39</p>
+    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-18 11:30:38</p>
   </form>
 </div>
 
@@ -2433,9 +2445,14 @@ setInterval(()=>{render();if(gh&&!document.hidden)pull()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&gh)pull()});
 window.addEventListener('online',()=>{if(gh){ghErr='';queue.length?flush():pull()}});
 window.addEventListener('beforeunload',e=>{if(queue.length&&gh){e.preventDefault();e.returnValue=''}});
+$('pasteLinkGo').onclick=()=>{const v=$('pasteLink').value.trim();const m=v.match(/#setup=([A-Za-z0-9_-]+)/);if(!m){flash('這不是 ParkTick 的設定連結');return}$('pasteLink').value='';history.replaceState(null,'',location.pathname+location.search+'#setup='+m[1]);handleSetupLink()};
 if(location.hash.startsWith('#setup='))handleSetupLink();
 else if(gh)pull(true);
 }
+</script>
+<script>
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+(function(){const m=document.querySelector('meta[name=theme-color]');const set=()=>{const bg=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();if(m&&bg)m.content=bg};set();new MutationObserver(set).observe(document.documentElement,{attributes:true,attributeFilter:['data-pt']})})();
 </script>
 </body>
 </html>
