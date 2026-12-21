@@ -688,7 +688,7 @@ h2{font-size:17px;margin-bottom:12px}
       <div class="seg" id="wxTW"></div>
       </details>
     </div>
-    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-21 15:43:51</p>
+    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-21 16:32:05</p>
   </form>
 </div>
 
@@ -2407,6 +2407,7 @@ $('alerts').addEventListener('click',e=>{
 {const _rAl=render;render=function(...a){const r=_rAl.apply(this,a);try{paintAlerts(dkey(new Date()))}catch(e){}return r}}
 
 /* ---------- 開封中：剩幾個 ---------- */
+const lastFeed={};
 function feedOne(o){
   const name=[o.brand,o.product].filter(Boolean).join(' ')||'未命名';
   if(o.meal==='保健品'||o.meal==='藥品'){ // 加到今天最近一筆正餐裡
@@ -2426,8 +2427,11 @@ function feedOne(o){
   const prev=logs.filter(x=>x.type==='food'&&x.meal===o.meal&&unitOf(x)!=='g'&&nm(x.brand)===B&&nm(x.product)===P).sort((a,b)=>b.ts-a.ts)[0];
   const unit=prev?unitOf(prev):(o.meal==='保健品'?'顆':'塊');
   const now=new Date();
+  const lf=lastFeed[o.id],pv=lf&&now.getTime()-lf.t<3*60e3&&logs.find(x=>x.id===lf.id);
+  if(pv){const n={...pv,amount:(+pv.amount||0)+1};putLog(n);lastFeed[o.id]={id:n.id,t:now.getTime()};lastUndo=()=>putLog(pv);
+    flash('已記錄'+o.meal+' '+name+' '+fmt(n.amount)+' '+unitOf(n),true);return}
   const e={id:uid(),type:'food',amount:1,meal:o.meal,kind:KINDS[o.meal]?(o.kind||''):'',slot:'',supps:[],meds:[],brand:o.brand||'',product:o.product||'',flavor:o.flavor||'',unit,state:'',pslot:'',color:'',note:'',ts:now.getTime(),day:dkey(now)};
-  putLog(e);lastUndo=()=>delLog(e.id);
+  putLog(e);lastFeed[o.id]={id:e.id,t:now.getTime()};lastUndo=()=>delLog(e.id);
   flash('已記錄'+o.meal+' '+name+' 1 '+unit,true);
 }
 function oExpHTML(e){if(!/^\d{4}-\d\d-\d\d$/.test(e))return '';const D=parseKey(e),n=Math.round((D-parseKey(dkey(new Date())))/864e5),ds=D.getFullYear()+'/'+(D.getMonth()+1)+'/'+D.getDate();
