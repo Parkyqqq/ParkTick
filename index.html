@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ParkTick">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script>try{if(localStorage.getItem('parktick-theme')==='light')document.documentElement.dataset.pt='light'}catch(e){}</script>
+<script>try{if(localStorage.getItem('parktick-theme')==='light')document.documentElement.dataset.pt='light';let p=localStorage.getItem('parktick-pal');const M={matcha:'green',sea:'blue',sakura:'mauve',lav:'mauve'};if(M[p]){p=M[p];localStorage.setItem('parktick-pal',p)}if(p)document.documentElement.dataset.th=p}catch(e){}</script>
 <title>ParkTick</title>
 <meta name="claude:search" content="一個記錄狗狗每天吃飯與喝水的小工具。可以一鍵新增餵食或喝水紀錄、填寫份量與時間，查看每天的總量、目標進度與時間軸，也能記錄每天的精神、天氣和便便，並切換成每週、每月的總覽；另有開封中與食物庫存清單，可記錄數量與有效期限。類似寵物日記或飲食追蹤 app，名為 ParkTick，深灰底配白色的簡約設計，資料可以和家人共用。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -611,6 +611,7 @@ h2{font-size:17px;margin-bottom:12px}
     <p class="tip">目標份量可以參考飼料包裝或獸醫建議；留空就只顯示總量。</p>
     <div class="btns"><button type="button" class="ghost" id="cancelSet">取消</button><button type="submit" class="go">儲存</button></div>
     </details>
+    <div class="setCard" id="palCard"><h3 style="margin:0 0 10px">主題 🎨</h3><div class="palRow" id="palRow"></div><p class="tip" style="margin:10px 0 0">上方的 💡 可以切換這個主題的深色、淺色。</p></div>
     <details class="setCard cardDet" id="regCard">
       <summary><h3>保健品・藥品 💊</h3><span class="chev" aria-hidden="true">▾</span></summary>
       <p class="tip" style="margin:0 0 10px">設定每天固定要吃的。記正餐時會依早餐、晚餐自動帶入，首頁也會顯示這天還有哪些沒吃。</p>
@@ -688,7 +689,7 @@ h2{font-size:17px;margin-bottom:12px}
       <div class="seg" id="wxTW"></div>
       </details>
     </div>
-    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-21 16:32:05</p>
+    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-22 17:29:20</p>
   </form>
 </div>
 
@@ -826,12 +827,12 @@ details.adv[open]>summary .chev{transform:rotate(180deg)}
 </style>
 
 <style>
-[data-pt=light] .big{background:#3d3a37;color:#fff}
-[data-pt=light] .banner{border-color:rgba(123,74,43,.35);background:#f3eee8}
-[data-pt=light] .banner button{background:#3d3a37;color:#fff}
+[data-pt=light] .big{background:var(--ink);color:#fff}
+[data-pt=light] .banner{border-color:var(--food-s);background:var(--sun)}
+[data-pt=light] .banner button{background:var(--ink);color:#fff}
 [data-pt=light] .warn{color:#b26b12}[data-pt=light] .bad{color:#c0412f}
 [data-pt=light] .ghStatus.ok{color:#3d8a52}[data-pt=light] .ghStatus.err{color:#c0412f}
-[data-pt=light] .tabs button[aria-pressed=true]{background:#7b4a2b;border-color:#7b4a2b;color:#fff}
+[data-pt=light] .tabs button[aria-pressed=true]{background:var(--food);border-color:var(--food);color:#fff}
 [data-pt=light] .stat{background:var(--card)}
 [data-pt=light] .ov{background:rgba(33,28,24,.35)}
 [data-pt=light] .sheet{box-shadow:0 10px 40px rgba(33,28,24,.18)}
@@ -997,6 +998,26 @@ details.adv[open]>summary .chev{transform:rotate(180deg)}
 .mCells i.nd{background:none;box-shadow:inset 0 0 0 1px var(--line)}
 .mKey{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;color:var(--sub);margin-top:2px}.mKey i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--line);margin-right:4px;vertical-align:-1px}.mKey i.on{background:#7f9a6e}.mKey i.nd{background:none;box-shadow:inset 0 0 0 1px var(--line)}
 .eRow{grid-template-columns:1fr}.mCells i.eS,.mKey i.eS{background:#8c8fb0}.mCells i.eC,.mKey i.eC{background:#6f9fb0}.mCells i.eZ,.mKey i.eZ{background:#d0a35a}
+:root[data-th=green]{--bg:#2a3129;--sun:#363f35;--card:#323a32;--line:#424b41;--sub:#a1aba1;--food-s:#424b41;--water-s:#424b41}
+:root[data-th=green][data-pt=light]{--bg:#f4f6f4;--sun:#e9ece9;--card:#fafbfa;--line:#dfe4e0;--ink:#363e37;--sub:#838884;--food:#475f4b;--water:#363e37;--food-s:#aabdad;--water-s:#e9ece9}
+:root[data-th=blue]{--bg:#292d31;--sun:#353a3f;--card:#32363a;--line:#41464b;--sub:#a1a6ab;--food-s:#41464b;--water-s:#41464b}
+:root[data-th=blue][data-pt=light]{--bg:#f4f5f6;--sun:#e9eaec;--card:#fafafb;--line:#dfe1e4;--ink:#363a3e;--sub:#838588;--food:#455361;--water:#363a3e;--food-s:#aab3bd;--water-s:#e9eaec}
+:root[data-th=mauve]{--bg:#31292e;--sun:#3f353c;--card:#3a3238;--line:#4b4148;--sub:#aba1a8;--food-s:#4b4148;--water-s:#4b4148}
+:root[data-th=mauve][data-pt=light]{--bg:#f6f4f5;--sun:#ece9eb;--card:#fbfafb;--line:#e4dfe2;--ink:#3e363c;--sub:#888386;--food:#614559;--water:#3e363c;--food-s:#bdaab7;--water-s:#ece9eb}
+:root[data-th=grass][data-pt=light]{--bg:#f3f6ee;--sun:#e6ecde;--card:#fafcf7;--line:#dbe3d2;--ink:#33402f;--sub:#7f8b78;--food:#4f7a3c;--water:#33402f;--food-s:#b8cfa6;--water-s:#e6ecde}
+:root[data-th=grass]:not([data-pt]){--bg:#222a24;--sun:#2c362d;--card:#2a332b;--line:#3a463b;--sub:#a3ae9f;--food-s:#3a463b;--water-s:#3a463b}
+:root[data-th=grass][data-pt=light] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27180%27%20height%3D%27180%27%20viewBox%3D%270%200%20180%20180%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23c3d6b3%27%20stroke-width%3D%271.3%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M20%2040%20l2%20-7%20l2%207%20l2%20-9%20l2%209%27/%3E%3Cpath%20d%3D%27M120%20150%20l2%20-6%20l2%206%20l2%20-8%20l2%208%27/%3E%3C/g%3E%3Cg%20fill%3D%27%23e6d9a8%27%3E%3Ccircle%20cx%3D%27140%27%20cy%3D%2740%27%20r%3D%272.2%27/%3E%3Ccircle%20cx%3D%27143.5%27%20cy%3D%2737%27%20r%3D%272.2%27/%3E%3Ccircle%20cx%3D%27146%27%20cy%3D%2741%27%20r%3D%272.2%27/%3E%3Ccircle%20cx%3D%27142%27%20cy%3D%2744%27%20r%3D%272.2%27/%3E%3C/g%3E%3Ccircle%20cx%3D%27143%27%20cy%3D%2740.5%27%20r%3D%271.3%27%20fill%3D%27%23d9b860%27/%3E%3Cg%20fill%3D%27%23e6d9a8%27%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%27120%27%20r%3D%271.8%27/%3E%3Ccircle%20cx%3D%2753%27%20cy%3D%27117.5%27%20r%3D%271.8%27/%3E%3Ccircle%20cx%3D%2755%27%20cy%3D%27121%27%20r%3D%271.8%27/%3E%3Ccircle%20cx%3D%2751.5%27%20cy%3D%27123.5%27%20r%3D%271.8%27/%3E%3C/g%3E%3Ccircle%20cx%3D%2752.5%27%20cy%3D%27120.5%27%20r%3D%271%27%20fill%3D%27%23d9b860%27/%3E%3Cg%20fill%3D%27%23c3d6b3%27%3E%3Cpath%20d%3D%27M95%2080%20q4%20-6%208%200%20q-4%204%20-8%200z%27/%3E%3Cpath%20d%3D%27M85%2092%20q3%20-5%206%200%20q-3%203%20-6%200z%27%20/%3E%3C/g%3E%3C/svg%3E") 0 0/180px 180px repeat}
+:root[data-th=grass]:not([data-pt]) body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27180%27%20height%3D%27180%27%20viewBox%3D%270%200%20180%20180%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23334235%27%20stroke-width%3D%271.3%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M20%2040%20l2%20-7%20l2%207%20l2%20-9%20l2%209%27/%3E%3Cpath%20d%3D%27M120%20150%20l2%20-6%20l2%206%20l2%20-8%20l2%208%27/%3E%3C/g%3E%3Cg%20fill%3D%27%234b5640%27%3E%3Ccircle%20cx%3D%27140%27%20cy%3D%2740%27%20r%3D%272.2%27/%3E%3Ccircle%20cx%3D%27143.5%27%20cy%3D%2737%27%20r%3D%272.2%27/%3E%3Ccircle%20cx%3D%27146%27%20cy%3D%2741%27%20r%3D%272.2%27/%3E%3Ccircle%20cx%3D%27142%27%20cy%3D%2744%27%20r%3D%272.2%27/%3E%3C/g%3E%3Ccircle%20cx%3D%27143%27%20cy%3D%2740.5%27%20r%3D%271.3%27%20fill%3D%27%238a8350%27/%3E%3Cg%20fill%3D%27%234b5640%27%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%27120%27%20r%3D%271.8%27/%3E%3Ccircle%20cx%3D%2753%27%20cy%3D%27117.5%27%20r%3D%271.8%27/%3E%3Ccircle%20cx%3D%2755%27%20cy%3D%27121%27%20r%3D%271.8%27/%3E%3Ccircle%20cx%3D%2751.5%27%20cy%3D%27123.5%27%20r%3D%271.8%27/%3E%3C/g%3E%3Ccircle%20cx%3D%2752.5%27%20cy%3D%27120.5%27%20r%3D%271%27%20fill%3D%27%238a8350%27/%3E%3Cg%20fill%3D%27%23334235%27%3E%3Cpath%20d%3D%27M95%2080%20q4%20-6%208%200%20q-4%204%20-8%200z%27/%3E%3Cpath%20d%3D%27M85%2092%20q3%20-5%206%200%20q-3%203%20-6%200z%27%20/%3E%3C/g%3E%3C/svg%3E") 0 0/180px 180px repeat}
+:root[data-th=grass] .dayNote,:root[data-th=grass] .tabs button:not([aria-pressed=true]),:root[data-th=grass] .ghost{background-color:var(--bg)}
+:root[data-th=beach][data-pt=light]{--bg:#f7f3ec;--sun:#eee8dd;--card:#fcfaf6;--line:#e4dccf;--ink:#3a3836;--sub:#8a857d;--food:#3b6f80;--water:#3a3836;--food-s:#b9d2da;--water-s:#eee8dd}:root[data-th=beach][data-pt=light] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27190%27%20height%3D%27190%27%20viewBox%3D%270%200%20190%20190%27%3E%3Cg%20transform%3D%27translate%2828%2034%29%27%3E%3Cpath%20d%3D%27M0%206%20C-1%20-2%203%20-6%206%20-6%20C9%20-6%2013%20-2%2012%206%20Z%27%20fill%3D%27%23ecd6c0%27/%3E%3Cpath%20d%3D%27M6%206%20V-5%20M3%206%20L1.5%20-3%20M9%206%20L10.5%20-3%27%20stroke%3D%27%23d7b99b%27%20stroke-width%3D%27.8%27%20fill%3D%27none%27/%3E%3Crect%20x%3D%273.5%27%20y%3D%276%27%20width%3D%275%27%20height%3D%272%27%20rx%3D%271%27%20fill%3D%27%23ecd6c0%27/%3E%3C/g%3E%3Cpolygon%20points%3D%27140.0%2C45.0%20141.8%2C49.6%20146.7%2C49.8%20142.9%2C52.9%20144.1%2C57.7%20140.0%2C55.0%20135.9%2C57.7%20137.1%2C52.9%20133.3%2C49.8%20138.2%2C49.6%27%20fill%3D%27%23efc3a4%27%20stroke%3D%27%23efc3a4%27%20stroke-width%3D%271.2%27%20stroke-linejoin%3D%27round%27/%3E%3Cpath%20d%3D%27M80%20110%20q3%20-3%206%200%20t6%200%20t6%200%27%20fill%3D%27none%27%20stroke%3D%27%23bcd6dc%27%20stroke-width%3D%271.3%27%20stroke-linecap%3D%27round%27/%3E%3Cg%20transform%3D%27translate%28150%20150%29%27%3E%3Cpath%20d%3D%27M0%206%20C-1%20-2%203%20-6%206%20-6%20C9%20-6%2013%20-2%2012%206%20Z%27%20fill%3D%27%23ecd6c0%27/%3E%3Cpath%20d%3D%27M6%206%20V-5%20M3%206%20L1.5%20-3%20M9%206%20L10.5%20-3%27%20stroke%3D%27%23d7b99b%27%20stroke-width%3D%27.8%27%20fill%3D%27none%27/%3E%3Crect%20x%3D%273.5%27%20y%3D%276%27%20width%3D%275%27%20height%3D%272%27%20rx%3D%271%27%20fill%3D%27%23ecd6c0%27/%3E%3C/g%3E%3Cpolygon%20points%3D%2740.0%2C144.5%2041.4%2C148.1%2045.2%2C148.3%2042.3%2C150.7%2043.2%2C154.4%2040.0%2C152.4%2036.8%2C154.4%2037.7%2C150.7%2034.8%2C148.3%2038.6%2C148.1%27%20fill%3D%27%23efc3a4%27%20stroke%3D%27%23efc3a4%27%20stroke-width%3D%271.2%27%20stroke-linejoin%3D%27round%27/%3E%3Cpath%20d%3D%27M150%20100%20q3%20-3%206%200%20t6%200%20t6%200%27%20fill%3D%27none%27%20stroke%3D%27%23bcd6dc%27%20stroke-width%3D%271.3%27%20stroke-linecap%3D%27round%27/%3E%3Ccircle%20cx%3D%27100%27%20cy%3D%2730%27%20r%3D%27.9%27%20fill%3D%27%23d8cbb7%27/%3E%3Ccircle%20cx%3D%2760%27%20cy%3D%2780%27%20r%3D%27.9%27%20fill%3D%27%23d8cbb7%27/%3E%3Ccircle%20cx%3D%27120%27%20cy%3D%27170%27%20r%3D%27.9%27%20fill%3D%27%23d8cbb7%27/%3E%3Ccircle%20cx%3D%27175%27%20cy%3D%2715%27%20r%3D%27.9%27%20fill%3D%27%23d8cbb7%27/%3E%3Ccircle%20cx%3D%2715%27%20cy%3D%27100%27%20r%3D%27.9%27%20fill%3D%27%23d8cbb7%27/%3E%3C/svg%3E") 0 0/190px 190px repeat}
+:root[data-th=beach]:not([data-pt]){--bg:#24272e;--sun:#2d3038;--card:#2b2f37;--line:#3a3e48;--sub:#a3a6ae;--food-s:#3a3e48;--water-s:#3a3e48}:root[data-th=beach]:not([data-pt]) body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27190%27%20height%3D%27190%27%20viewBox%3D%270%200%20190%20190%27%3E%3Cg%20transform%3D%27translate%2828%2034%29%27%3E%3Cpath%20d%3D%27M0%206%20C-1%20-2%203%20-6%206%20-6%20C9%20-6%2013%20-2%2012%206%20Z%27%20fill%3D%27%234a4e57%27/%3E%3Cpath%20d%3D%27M6%206%20V-5%20M3%206%20L1.5%20-3%20M9%206%20L10.5%20-3%27%20stroke%3D%27%235e626c%27%20stroke-width%3D%27.8%27%20fill%3D%27none%27/%3E%3Crect%20x%3D%273.5%27%20y%3D%276%27%20width%3D%275%27%20height%3D%272%27%20rx%3D%271%27%20fill%3D%27%234a4e57%27/%3E%3C/g%3E%3Cpolygon%20points%3D%27140.0%2C45.0%20141.8%2C49.6%20146.7%2C49.8%20142.9%2C52.9%20144.1%2C57.7%20140.0%2C55.0%20135.9%2C57.7%20137.1%2C52.9%20133.3%2C49.8%20138.2%2C49.6%27%20fill%3D%27%235e5248%27%20stroke%3D%27%235e5248%27%20stroke-width%3D%271.2%27%20stroke-linejoin%3D%27round%27/%3E%3Cpath%20d%3D%27M80%20110%20q3%20-3%206%200%20t6%200%20t6%200%27%20fill%3D%27none%27%20stroke%3D%27%2345577a%27%20stroke-width%3D%271.3%27%20stroke-linecap%3D%27round%27/%3E%3Cg%20transform%3D%27translate%28150%20150%29%27%3E%3Cpath%20d%3D%27M0%206%20C-1%20-2%203%20-6%206%20-6%20C9%20-6%2013%20-2%2012%206%20Z%27%20fill%3D%27%234a4e57%27/%3E%3Cpath%20d%3D%27M6%206%20V-5%20M3%206%20L1.5%20-3%20M9%206%20L10.5%20-3%27%20stroke%3D%27%235e626c%27%20stroke-width%3D%27.8%27%20fill%3D%27none%27/%3E%3Crect%20x%3D%273.5%27%20y%3D%276%27%20width%3D%275%27%20height%3D%272%27%20rx%3D%271%27%20fill%3D%27%234a4e57%27/%3E%3C/g%3E%3Cpolygon%20points%3D%2740.0%2C144.5%2041.4%2C148.1%2045.2%2C148.3%2042.3%2C150.7%2043.2%2C154.4%2040.0%2C152.4%2036.8%2C154.4%2037.7%2C150.7%2034.8%2C148.3%2038.6%2C148.1%27%20fill%3D%27%235e5248%27%20stroke%3D%27%235e5248%27%20stroke-width%3D%271.2%27%20stroke-linejoin%3D%27round%27/%3E%3Cpath%20d%3D%27M150%20100%20q3%20-3%206%200%20t6%200%20t6%200%27%20fill%3D%27none%27%20stroke%3D%27%2345577a%27%20stroke-width%3D%271.3%27%20stroke-linecap%3D%27round%27/%3E%3Ccircle%20cx%3D%27100%27%20cy%3D%2730%27%20r%3D%27.9%27%20fill%3D%27%234a4e57%27/%3E%3Ccircle%20cx%3D%2760%27%20cy%3D%2780%27%20r%3D%27.9%27%20fill%3D%27%234a4e57%27/%3E%3Ccircle%20cx%3D%27120%27%20cy%3D%27170%27%20r%3D%27.9%27%20fill%3D%27%234a4e57%27/%3E%3Ccircle%20cx%3D%27175%27%20cy%3D%2715%27%20r%3D%27.9%27%20fill%3D%27%234a4e57%27/%3E%3Ccircle%20cx%3D%2715%27%20cy%3D%27100%27%20r%3D%27.9%27%20fill%3D%27%234a4e57%27/%3E%3C/svg%3E") 0 0/190px 190px repeat}
+:root[data-th=beach] .dayNote,:root[data-th=beach] .tabs button:not([aria-pressed=true]),:root[data-th=beach] .ghost{background-color:var(--bg)}
+:root[data-th=teal][data-pt=light]{--bg:#f3f6f6;--sun:#e8eced;--card:#fafbfb;--line:#dfe3e4;--ink:#363c3e;--water:#363c3e;--sub:#838788;--food:#415c65;--food-s:#a8b9bf;--water-s:#e8eced}
+:root[data-th=teal]:not([data-pt]){--bg:#232a2e;--sun:#2c3438;--card:#2a3236;--line:#3a4448;--sub:#a1abaf;--food-s:#3a4448;--water-s:#3a4448}
+.palRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pal{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px;min-width:0;border:1px solid var(--line);border-radius:14px;background:none;color:var(--ink);font-size:13px}
+.pal[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.pal i{width:30px;height:30px;border-radius:50%;display:block;border:1px solid rgba(128,128,128,.25)}
 </style>
 <div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="undo">復原</button></div>
 
@@ -2059,7 +2080,13 @@ $('stockList').onclick=e=>{
 /* ---------- settings ---------- */
 $('openSettings').onclick=()=>{$('sName').value=dog.name||'';$('sFood').value=dog.foodGoal||'';$('sWater').value=dog.waterGoal||'';$('setOv').classList.add('on');setTimeout(()=>$('sName').focus(),50)};
 function paintThemeBtn(){const l=document.documentElement.dataset.pt==='light';const b=$('themeBtn');b.textContent='💡';b.classList.toggle('off',!l);b.title=b.ariaLabel=l?'關燈（切換成深色）':'開燈（切換成淺色）'}
-function setTheme(v){if(v==='light')document.documentElement.dataset.pt='light';else delete document.documentElement.dataset.pt;try{localStorage.setItem('parktick-theme',v)}catch(e){}paintThemeBtn()}
+function setTheme(v){if(v==='light')document.documentElement.dataset.pt='light';else delete document.documentElement.dataset.pt;try{localStorage.setItem('parktick-theme',v)}catch(e){}paintThemeBtn();try{paintPals();window.dispatchEvent(new Event('ptheme'))}catch(e){}}
+const PALS=[['','奶茶','#f8f6f2','#7b4a2b','#2d2d2d'],['green','抹茶','#f4f6f4','#475f4b','#2a3129'],['blue','霧藍','#f4f5f6','#455361','#292d31'],['teal','霧青','#f3f6f6','#415c65','#232a2e'],['mauve','芋泥','#f6f4f5','#614559','#31292e'],['grass','草地','#f3f6ee','#8db878','#222a24'],['beach','海邊','#f7f3ec','#3b6f80','#24272e']];
+function paintPals(){const cur=document.documentElement.dataset.th||'',l=document.documentElement.dataset.pt==='light';
+  $('palRow').innerHTML=PALS.map(([k,n,lb,ac,db])=>`<button type="button" class="pal" data-pal="${k}" aria-pressed="${k===cur}"><i style="background:linear-gradient(135deg,${l?lb:db} 50%,${ac} 50%)"></i>${n}</button>`).join('')}
+function setPal(k){if(k)document.documentElement.dataset.th=k;else delete document.documentElement.dataset.th;try{localStorage.setItem('parktick-pal',k)}catch(e){}paintPals();try{window.dispatchEvent(new Event('ptheme'))}catch(e){}}
+$('palRow').onclick=e=>{const b=e.target.closest('[data-pal]');if(b)setPal(b.dataset.pal)};
+paintPals();
 paintThemeBtn();
 $('themeBtn').onclick=()=>setTheme(document.documentElement.dataset.pt==='light'?'dark':'light');
 $('cancelSet').onclick=()=>close('setOv');
@@ -2792,7 +2819,7 @@ else if(gh)pull(true);
 </script>
 <script>
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
-(function(){const m=document.querySelector('meta[name=theme-color]');const set=()=>{const bg=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();if(m&&bg)m.content=bg};set();new MutationObserver(set).observe(document.documentElement,{attributes:true,attributeFilter:['data-pt']})})();
+(function(){const m=document.querySelector('meta[name=theme-color]');const set=()=>{const bg=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();if(m&&bg)m.content=bg};set();new MutationObserver(set).observe(document.documentElement,{attributes:true,attributeFilter:['data-pt','data-th']})})();
 </script>
 </body>
 </html>
