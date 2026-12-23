@@ -111,7 +111,7 @@ button{cursor:pointer;min-height:44px;border-radius:12px;border:0}
       <button id="dateLabel" class="dlab" aria-haspopup="dialog" aria-expanded="false"></button>
       <button id="next" aria-label="往後">›</button>
       <button id="goToday" class="today">今天</button>
-      <input id="dayNote" class="dayNote" type="text" maxlength="120" placeholder="📝 Notes for today…" aria-label="當天狀況">
+      <input id="dayNote" class="dayNote" type="text" maxlength="120" placeholder="📝 Notes for today…" aria-label="當天狀況"><button type="button" id="bdBtn" class="bdBtn" aria-label="留言板" title="留言板">💬<span class="symN" id="bdN" hidden></span></button>
       <div class="calPop" id="calPop" hidden role="dialog" aria-label="選擇日期"></div>
       <span class="sync" id="sync" hidden></span>
     </div>
@@ -694,7 +694,7 @@ h2{font-size:17px;margin-bottom:12px}
       <div class="seg" id="wxTW"></div>
       </details>
     </div>
-    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-23 15:33:10</p>
+    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-23 16:06:22</p>
   </form>
 </div>
 
@@ -743,6 +743,22 @@ h2{font-size:17px;margin-bottom:12px}
       <div class="fld"><label for="symNote">補充（選填）</label><input id="symNote" type="text" maxlength="120" autocomplete="off"></div>
       <div class="btns"><button type="button" class="ghost" id="symCancel" hidden>取消編輯</button><button type="button" class="go" id="symSave">儲存</button></div>
     </div>
+  </div>
+</div>
+<div class="ov" id="bdOv" role="dialog" aria-modal="true" aria-labelledby="bdTitle">
+  <div class="sheet bd bdSheet" id="bdBox">
+    <div class="lumpHead"><h2 id="bdTitle">留言板</h2><button type="button" class="ghost" id="bdClose">關閉</button></div>
+    <div id="bdPins"></div>
+    <ul class="msgs scroll" id="bdList"></ul>
+    <div class="inRow"><input id="bdIn" type="text" maxlength="300" autocomplete="off" enterkeyhint="send" aria-label="留言"><button type="button" id="bdSend">送出</button></div>
+    <div class="bdWho" id="bdWho"></div>
+  </div>
+</div>
+<div class="ov" id="whoOv" role="dialog" aria-modal="true" aria-labelledby="whoTitle">
+  <div class="sheet whoSheet">
+    <h2 id="whoTitle">你是誰？</h2>
+    <div class="whoPick" id="whoPick"></div>
+    <div class="btns"><button type="button" class="ghost" id="whoClose">取消</button></div>
   </div>
 </div>
 <div class="ov" id="sumOv" role="dialog" aria-modal="true" aria-labelledby="sumTitle">
@@ -1097,6 +1113,39 @@ details.adv[open]>summary .chev{transform:rotate(180deg)}
 .symChips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .symChips button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:0 13px;min-height:38px;font-size:14.5px;font-family:inherit;cursor:pointer}
 .symChips button[aria-pressed=true]{border-color:var(--food);background:color-mix(in srgb,var(--food) 14%,var(--bg));font-weight:600}
+.bd .msgs{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}
+.bd .msgs.scroll{max-height:min(52vh,460px);overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+.bd .msgs.pins{margin:0 0 6px}.bdPinT{font-size:12.5px;color:var(--sub);margin:4px 0 6px}
+.bd #bdPins:not(:empty){border-bottom:1px dashed var(--line);padding-bottom:10px;margin-bottom:4px}
+.bd .m{display:flex;gap:8px;align-items:flex-end}.bd .m.me{flex-direction:row-reverse}
+.bd .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;color:var(--ink);flex:none;background:color-mix(in srgb,#6f8fb0 22%,var(--card))}
+.bd .av.mom{background:color-mix(in srgb,#d08a8a 24%,var(--card))}
+.bd .bw{max-width:76%;display:flex;flex-direction:column;gap:4px}.bd .me .bw{align-items:flex-end}
+.bd .bb{display:block;text-align:start;width:auto;min-height:0;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:8px 12px;font-size:15px;line-height:1.45;font-family:inherit;white-space:pre-wrap;word-break:break-word;cursor:pointer}
+.bd .me .bb{border-radius:16px 16px 4px 16px;background:color-mix(in srgb,var(--food) 12%,var(--card))}
+.bd .bb small{display:block;color:var(--sub);font-size:11.5px;margin-top:3px}
+.bd .bb.pin{border-color:#e0a15a;border-width:1.5px}
+.bd .bdAct{display:flex;gap:6px}.bd .bdAct button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:0 12px;min-height:32px;font-size:13px;font-family:inherit;cursor:pointer}
+.bd .dsep{text-align:center;font-size:12px;color:var(--sub);margin:2px 0}
+.bd .rc{text-align:center;font-size:12.5px;color:var(--sub);font-style:italic}
+.bdNew{display:inline-block;background:#d0703a;color:#fff;font-size:11.5px;font-weight:600;border-radius:8px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+.bd .inRow{display:flex;gap:8px;margin-top:14px}.bd .inRow input{flex:1;min-width:0;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:16px;font-family:inherit}
+.bd .inRow button{border:0;border-radius:12px;padding:0 16px;min-height:44px;background:var(--food);color:var(--card);font-size:15px;font-family:inherit;cursor:pointer}
+.bdWho{font-size:12.5px;color:var(--sub);margin-top:8px}.bdWho b{color:var(--ink);font-weight:600}
+.bdWho button{background:none;border:0;padding:0;min-height:0;color:var(--sub);text-decoration:underline;font:inherit;cursor:pointer}
+.whoPick{display:grid;gap:12px;margin:6px 0 4px}
+.whoRow{border:1.5px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:10px}.whoRow.on{border-color:var(--food)}
+.whoGo{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;font-weight:600;font-family:inherit;color:var(--ink);cursor:pointer;width:100%}
+.whoGo .whoIc{font-size:24px}
+.whoEd{display:grid;gap:8px}.whoEd input{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:16px;font-family:inherit}
+.whoIcs{display:flex;flex-wrap:wrap;gap:4px}.whoIcs button{width:36px;height:36px;min-height:0;padding:0;border-radius:10px;border:1.5px solid transparent;background:transparent;font-size:19px;cursor:pointer}
+.whoIcs button[aria-pressed=true]{border-color:var(--food);background:var(--bg)}
+.bdBtn{position:relative;flex:none}
+.bdSheet{max-width:560px}.bdSheet .lumpHead{margin-bottom:8px}
+.bdWho{font-size:12.5px;color:var(--sub);margin-top:8px}.bdWho button{background:none;border:0;padding:0;color:var(--sub);text-decoration:underline;font:inherit;cursor:pointer}
+.whoPick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 16px}
+.whoPick .whoGo{justify-content:center;min-height:64px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;font-size:20px;font-weight:700;font-family:inherit;cursor:pointer}
+.whoPick .whoGo.on{border-color:var(--food);background:color-mix(in srgb,var(--food) 12%,var(--bg))}
 .palRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .pal{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px;min-width:0;border:1px solid var(--line);border-radius:14px;background:none;color:var(--ink);font-size:13px}
 .pal[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
@@ -1119,6 +1168,7 @@ const LS='doglog-v1';
 let logs=[];             // {id,type,amount,meal,kind,brand,product,unit,note,ts,day}
 let dog={name:'',foodGoal:'',waterGoal:''};
 let favs={正餐:[],零食:[],保健品:[]};
+let board=[]; // {id,who:'dad'|'mom',text,ts,pin,recalled}
 let syms=[]; // {id,day,ts,items:['嘔吐'],other,note}
 let visits=[]; // {id,day,clinic,reason,note,next}
 let lumps=[]; // {id,name,kind:'淋巴結'|'腫塊',note,ms:[{id,day,d,note,ts}]}
@@ -1143,10 +1193,10 @@ function normalize(o){
   o=o&&typeof o==='object'?o:{};
   const m={};for(const k in (o.moods||{})){const v=o.moods[k];m[k]=typeof v==='string'?{mood:v}:v}
   return {v:1,logs:Array.isArray(o.logs)?o.logs:[],dog:Object.assign({name:'',foodGoal:'',waterGoal:''},o.dog||{}),
-    favs:Object.assign({正餐:[],零食:[],保健品:[]},o.favs||{}),opens:Array.isArray(o.opens)?o.opens:[],stock:Array.isArray(o.stock)?o.stock:[],regimen:Array.isArray(o.regimen)?o.regimen:[],lumps:Array.isArray(o.lumps)?o.lumps:[],visits:Array.isArray(o.visits)?o.visits:[],syms:Array.isArray(o.syms)?o.syms:[],moods:m};
+    favs:Object.assign({正餐:[],零食:[],保健品:[]},o.favs||{}),opens:Array.isArray(o.opens)?o.opens:[],stock:Array.isArray(o.stock)?o.stock:[],regimen:Array.isArray(o.regimen)?o.regimen:[],lumps:Array.isArray(o.lumps)?o.lumps:[],visits:Array.isArray(o.visits)?o.visits:[],syms:Array.isArray(o.syms)?o.syms:[],board:Array.isArray(o.board)?o.board:[],moods:m};
 }
-const snapshot=()=>({v:1,logs,dog,favs,opens,moods,stock,regimen,lumps,visits,syms});
-function applyState(o){o=normalize(clone(o));logs=o.logs;dog=o.dog;favs=o.favs;opens=o.opens;stock=o.stock;moods=o.moods;regimen=o.regimen;lumps=o.lumps;visits=o.visits;syms=o.syms;const lo=document.getElementById('lumpOv');if(lo&&lo.classList.contains('on')){paintLumps();paintVisits()}}
+const snapshot=()=>({v:1,logs,dog,favs,opens,moods,stock,regimen,lumps,visits,syms,board});
+function applyState(o){o=normalize(clone(o));logs=o.logs;dog=o.dog;favs=o.favs;opens=o.opens;stock=o.stock;moods=o.moods;regimen=o.regimen;lumps=o.lumps;visits=o.visits;syms=o.syms;board=o.board;const lo=document.getElementById('lumpOv');if(lo&&lo.classList.contains('on')){paintLumps();paintVisits()}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({...snapshot(),_queue:queue.length}))}catch(e){}}
 function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o)applyState(o)}catch(e){}}
 
@@ -1215,6 +1265,7 @@ function applyOp(st,op){
     case 'lumps':st.lumps=clone(op.items);break;
     case 'visits':st.visits=clone(op.items);break;
     case 'syms':st.syms=clone(op.items);break;
+    case 'bput':{const j=st.board.findIndex(x=>x.id===op.m.id);if(j>=0)st.board[j]=clone(op.m);else st.board.push(clone(op.m));break}
     case 'all':Object.assign(st,normalize(clone(op.st)));break;
   }
 }
@@ -1287,6 +1338,7 @@ async function putFavs(){enqueue({t:'favs',f:clone(favs)})}
 async function putRegimen(){enqueue({t:'regimen',items:clone(regimen)});paintReg()}
 async function putVisits(){enqueue({t:'visits',items:clone(visits)});paintVisits()}
 async function putLumps(){enqueue({t:'lumps',items:clone(lumps)});paintLumps()}
+async function putBoard(m){const i=board.findIndex(x=>x.id===m.id);if(i>=0)board[i]=m;else board.push(m);enqueue({t:'bput',m:clone(m)});paintBoard()}
 async function putSyms(){enqueue({t:'syms',items:clone(syms)});paintSyms();render()}
 async function putDog(){enqueue({t:'dog',d:clone(dog)})}
 
@@ -2677,6 +2729,67 @@ $('symList').onclick=async e=>{const ed=e.target.closest('[data-symedit]'),dl=e.
     const old=syms.map(y=>({...y}));syms=syms.filter(y=>y.id!==x.id);if(symEditing&&symEditing.id===x.id)symReset();putSyms();lastUndo=()=>{syms=old;putSyms()};flash('已刪除',true)}};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('symOv').classList.contains('on')&&!$('cfOv').classList.contains('on'))close('symOv')},true);
 {const _r=render;render=function(...a){const v=_r.apply(this,a);try{paintSyms()}catch(e){}return v}}
+
+/* ---------- 留言板 ---------- */
+const WHO_DEF={dad:{n:'HP'},mom:{n:'Lin'}};
+const WHO_IC=['👨','👩','🧔','👱‍♀️','👴','👵','🐻','🐰','🦊','🐱','🐶','🐼'];
+const whoOf=k=>WHO_DEF[k]||{n:'?'};
+let me='';try{me=localStorage.getItem('parktick-me')||''}catch(e){}
+let bdShowAll=false,bdOpenId=null,whoThen=null;
+const bdSeenKey='parktick-board-seen';
+const bdSeen=()=>{try{return +localStorage.getItem(bdSeenKey)||0}catch(e){return 0}};
+function bdMarkSeen(){const t=Math.max(0,...board.map(x=>x.ts||0));if(t>bdSeen()){try{localStorage.setItem(bdSeenKey,t)}catch(e){}paintBoard()}}
+function paintBoard(){const box=$('bdBox');if(!box)return;
+  $('bdBtn').hidden=view!=='day';
+  const other=me==='dad'?'mom':'dad',seen=bdSeen();
+  const nNew=board.filter(x=>x.who!==me&&!x.recalled&&x.ts>seen).length;
+  $('bdN').hidden=!nNew||!me;$('bdN').textContent=nNew;
+  const td=dkey(new Date()),yd=addDays(td,-1);
+  const dl=k=>k===td?'今天':k===yd?'昨天':(()=>{const d=parseKey(k);return (d.getMonth()+1)+'/'+d.getDate()})();
+  const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+  const all=[...board].sort((a,b)=>a.ts-b.ts);
+  const shown=all;
+  const bubble=(x,inPin)=>{const w=whoOf(x.who),mine=x.who===me;
+    if(x.recalled)return `<li class="rc">${esc(w.n)}收回了一則留言</li>`;
+    const op=!inPin&&bdOpenId===x.id;
+    return `<li class="m${mine?' me':''}"><span class="av ${x.who}" title="${esc(w.n)}">${esc(w.n)}</span><div class="bw"><button type="button" class="bb${x.pin?' pin':''}" data-bd="${esc(x.id)}">${x.pin?'📌 ':''}${esc(x.text)}<small>${esc(w.n)}・${inPin?dl(dkey(new Date(x.ts)))+' ':''}${hm(x.ts)}</small></button>${op?`<div class="bdAct"><button type="button" data-bdpin="${esc(x.id)}">${x.pin?'取消釘選':'📌 釘選'}</button>${mine?`<button type="button" data-bdrc="${esc(x.id)}">↩️ 收回</button>`:''}</div>`:''}</div></li>`};
+  const pins=all.filter(x=>x.pin&&!x.recalled);
+  $('bdPins').innerHTML=pins.length?`<div class="bdPinT">📌 釘選</div><ul class="msgs pins">${pins.map(x=>bubble(x,true)).join('')}</ul>`:'';
+  let last='',h='';
+  for(const x of shown){const k=dkey(new Date(x.ts));if(k!==last){h+=`<li class="dsep">${dl(k)}</li>`;last=k}h+=bubble(x)}
+  $('bdList').innerHTML=h||'<li class="empty" style="display:block"><span class="ei" aria-hidden="true">💬</span>還沒有留言，留一句話給'+esc(whoOf(other).n)+'吧</li>';
+  $('bdIn').placeholder=me?'留言給'+whoOf(other).n+'…':'先選你是誰才能留言';
+  $('bdWho').innerHTML=me?`我是 <b>${esc(whoOf(me).n)}</b>・<button type="button" id="bdWhoBtn">切換</button>`:`<button type="button" id="bdWhoBtn">選擇你是誰</button>`;
+}
+function openWho(then){whoThen=then||null;paintWho();$('whoOv').classList.add('on')}
+function paintWho(){
+  $('whoPick').innerHTML=['dad','mom'].map(k=>`<button type="button" class="whoGo${me===k?' on':''}" data-whogo="${k}">${esc(whoOf(k).n)}</button>`).join('');
+}
+$('whoPick').onclick=e=>{const g=e.target.closest('[data-whogo]');
+  if(g){me=g.dataset.whogo;try{localStorage.setItem('parktick-me',me)}catch(_){}close('whoOv');paintBoard();flash('你是'+whoOf(me).n);const t=whoThen;whoThen=null;if(t)t()}};
+$('whoClose').onclick=()=>{whoThen=null;close('whoOv')};
+$('whoOv').addEventListener('click',e=>{if(e.target.id==='whoOv'){whoThen=null;close('whoOv')}});
+function bdSend(){const t=$('bdIn').value.trim();if(!t)return;
+  if(!me){openWho(bdSend);return}
+  const m={id:uid(),who:me,text:t,ts:Date.now()};$('bdIn').value='';bdOpenId=null;putBoard(m);bdMarkSeen();const L=$('bdList');L.scrollTop=L.scrollHeight}
+$('bdSend').onclick=bdSend;
+$('bdIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();bdSend()}});
+$('bdIn').addEventListener('focus',()=>{if(!me)openWho()});
+$('bdBtn').onclick=()=>{bdOpenId=null;$('bdOv').classList.add('on');paintBoard();const L=$('bdList');L.scrollTop=L.scrollHeight;bdMarkSeen();if(!me)openWho()};
+$('bdClose').onclick=()=>close('bdOv');
+$('bdOv').addEventListener('click',e=>{if(e.target.id==='bdOv')close('bdOv')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('bdOv').classList.contains('on')&&!$('whoOv').classList.contains('on')&&!$('cfOv').classList.contains('on'))close('bdOv')},true);
+$('bdBox').addEventListener('click',async e=>{
+  if(e.target.closest('#bdWhoBtn')){openWho();return}
+  const b=e.target.closest('[data-bd]'),pn=e.target.closest('[data-bdpin]'),rc=e.target.closest('[data-bdrc]');
+  if(pn){const x=board.find(y=>y.id===pn.dataset.bdpin);if(x){bdOpenId=null;putBoard({...x,pin:!x.pin});flash(x.pin?'已取消釘選':'已釘選')}return}
+  if(rc){const x=board.find(y=>y.id===rc.dataset.bdrc);if(!x)return;
+    if(!await askDelete('收回這則留言？','對方會看到「'+whoOf(x.who).n+'收回了一則留言」。','收回'))return;
+    bdOpenId=null;putBoard({...x,recalled:true,pin:false,text:''});lastUndo=()=>putBoard(x);flash('已收回',true);return}
+  if(b){bdOpenId=bdOpenId===b.dataset.bd?null:b.dataset.bd;paintBoard()}
+  if(e.target.closest('.msgs,.inRow'))bdMarkSeen();
+});
+{const _r=render;render=function(...a){const v=_r.apply(this,a);try{paintBoard()}catch(e){}return v}}
 
 function visitSummary(){
   const today=dkey(new Date());
