@@ -326,21 +326,31 @@ h2{font-size:17px;margin-bottom:12px}
     </section>
   </div>
 
-  <details class="opens" id="opensBox" open>
-    <summary class="hd"><h2><span class="chev" aria-hidden="true">▾</span>開封中 <span class="cnt" id="openCnt"></span></h2><button type="button" id="addOpen">＋ 新增</button></summary>
-    <ul class="list" id="openList"></ul>
-  </details>
+  <button type="button" class="homeRow" id="opensRow" aria-haspopup="dialog"><b>開封中</b><span class="c" id="opensRowC"></span><span class="ar" aria-hidden="true">›</span></button>
 
 <style>
 .stock .q{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:500}
 .warn{color:#e8b25c}.bad{color:#e88a7a}
 .act .txt{width:auto;padding:0 10px;font-size:13px;border:1px solid var(--line);border-radius:10px;opacity:1;color:var(--ink)}
 </style>
+  <button type="button" class="homeRow" id="stockRow" aria-haspopup="dialog"><b>庫存</b><span class="c" id="stockRowC"></span><span class="ar" aria-hidden="true">›</span></button>
+</main>
+<div class="ov boxOv" id="opensOv" role="dialog" aria-modal="true" aria-label="開封中">
+ <div class="sheet boxSheet">
+  <details class="opens" id="opensBox" open>
+    <summary class="hd"><h2>開封中 <span class="cnt" id="openCnt"></span></h2><button type="button" id="addOpen">＋ 新增</button><button type="button" class="boxClose" data-boxclose="opensOv" aria-label="關閉" title="關閉">✕</button></summary>
+    <ul class="list" id="openList"></ul>
+  </details>
+ </div>
+</div>
+<div class="ov boxOv" id="stockOv" role="dialog" aria-modal="true" aria-label="庫存">
+ <div class="sheet boxSheet">
   <details class="opens stock" id="stockBox" open>
-    <summary class="hd"><h2><span class="chev" aria-hidden="true">▾</span>庫存 <span class="cnt" id="stockCnt"></span></h2><div class="sSearch" id="sSearch" hidden><span class="si0" aria-hidden="true">🔍</span><input type="search" id="stockQ" placeholder="搜尋品牌、品名、口味" autocomplete="off" enterkeyhint="search" aria-label="搜尋庫存"><button type="button" id="stockQx" aria-label="清除搜尋" hidden>×</button></div><div class="hdBtns"><div class="sfWrap" id="sfWrap"><button type="button" class="more sfBtn" id="sfBtn" aria-haspopup="menu" aria-expanded="false">篩選 ▾</button><div class="menu" id="stockFilter" role="menu" hidden></div></div><button type="button" id="addStock">＋ 新增</button></div></summary>
+    <summary class="hd"><h2>庫存 <span class="cnt" id="stockCnt"></span></h2><div class="sSearch" id="sSearch" hidden><span class="si0" aria-hidden="true">🔍</span><input type="search" id="stockQ" placeholder="搜尋品牌、品名、口味" autocomplete="off" enterkeyhint="search" aria-label="搜尋庫存"><button type="button" id="stockQx" aria-label="清除搜尋" hidden>×</button></div><div class="hdBtns"><div class="sfWrap" id="sfWrap"><button type="button" class="more sfBtn" id="sfBtn" aria-haspopup="menu" aria-expanded="false">篩選 ▾</button><div class="menu" id="stockFilter" role="menu" hidden></div></div><button type="button" id="addStock">＋ 新增</button></div><button type="button" class="boxClose" data-boxclose="stockOv" aria-label="關閉" title="關閉">✕</button></summary>
     <ul class="list" id="stockList"></ul>
   </details>
-</main>
+ </div>
+</div>
 
 <style>
 .ov{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;justify-content:center;z-index:9;padding:12px}
@@ -370,6 +380,8 @@ h2{font-size:17px;margin-bottom:12px}
 .frow .fh{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub)}
 .frow .fh button{background:transparent;color:var(--sub);width:44px}
 .frow .ff[hidden]{display:none}
+.favTip{flex-basis:100%;margin:0 0 2px;font-size:12.5px;color:var(--food)}
+.frow.favTgt{border-color:var(--food);box-shadow:0 0 0 1px var(--food) inset}
 .frow input{font-size:16px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);min-height:44px;width:100%}
 .frow .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .frow .amtRow span{color:var(--sub);padding:0 6px}
@@ -471,13 +483,13 @@ h2{font-size:17px;margin-bottom:12px}
       </div>
       <div class="seg" id="presets"></div>
     </div>
-    <div class="fld" id="leftFld"><span class="l">吃完了嗎</span>
-      <div class="leftRow"><div class="seg" id="leftSeg"><button type="button" data-v="1">沒吃完</button></div>
-      <div class="amtRow" id="leftGRow" hidden><span class="unit">剩</span><input id="leftG" type="number" inputmode="decimal" min="0" step="any" aria-label="剩下多少克"><span class="unit">g</span></div></div>
-    </div>
     <div class="fld" id="moreFoodFld">
       <div id="foodRows"></div>
       <button type="button" class="xadd" id="addFoodRow">＋ 再加一項食物</button>
+    </div>
+    <div class="fld" id="leftFld"><span class="l">吃完了嗎</span>
+      <div class="leftRow"><div class="seg" id="leftSeg"><button type="button" data-v="1">沒吃完</button></div>
+      <div class="amtRow" id="leftGRow" hidden><span class="unit">剩</span><input id="leftG" type="number" inputmode="decimal" min="0" step="any" aria-label="剩下多少克"><span class="unit">g</span></div></div>
     </div>
     <div class="waterOnly">
       <details class="wPrev" id="wPrev"><summary><span id="wPrevSum">上次裝水</span><span class="chev" aria-hidden="true">▾</span></summary>
@@ -694,7 +706,7 @@ h2{font-size:17px;margin-bottom:12px}
       <div class="seg" id="wxTW"></div>
       </details>
     </div>
-    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-23 16:06:22</p>
+    <p class="tip" style="margin-top:16px;text-align:center">網頁版本：2026-12-24 13:55:22</p>
   </form>
 </div>
 
@@ -1146,6 +1158,14 @@ details.adv[open]>summary .chev{transform:rotate(180deg)}
 .whoPick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 16px}
 .whoPick .whoGo{justify-content:center;min-height:64px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;font-size:20px;font-weight:700;font-family:inherit;cursor:pointer}
 .whoPick .whoGo.on{border-color:var(--food);background:color-mix(in srgb,var(--food) 12%,var(--bg))}
+.homeRow{display:flex;align-items:center;gap:10px;width:100%;margin:14px 0 0;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);font-family:inherit;text-align:left;cursor:pointer}
+.homeRow b{font-size:18px;font-weight:700}.homeRow .c{flex:1;color:var(--sub);font-size:14px}.homeRow .ar{color:var(--sub);font-size:22px;line-height:1}
+.homeRow+.homeRow{margin-top:10px}
+.boxSheet{max-width:560px;padding:14px 14px 18px}.boxSheet details.opens{margin:0;border:0;padding:0;background:none}
+.boxSheet details>summary{cursor:default;list-style:none}.boxSheet details>summary::-webkit-details-marker{display:none}
+.boxSheet .boxClose{flex:none;width:40px;height:40px;min-height:0;padding:0;margin-left:2px;border:0;border-radius:50%;background:transparent;color:var(--sub);font-size:18px;cursor:pointer}
+.boxSheet summary.hd{gap:8px}.boxSheet summary.hd{align-items:center;padding:2px 0 12px}.boxSheet summary.hd h2{display:flex;flex-direction:column;align-items:flex-start;gap:3px;line-height:1.15;margin:0 auto 0 4px;padding:0}
+.boxSheet summary.hd h2 .cnt{font-size:12.5px;margin:0;padding:0;line-height:1.2}
 .palRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .pal{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px;min-width:0;border:1px solid var(--line);border-radius:14px;background:none;color:var(--ink);font-size:13px}
 .pal[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
@@ -1424,8 +1444,8 @@ function render(){
   setSeg('tabs',view);
   const pv=view!=='day';
   $('period').hidden=!pv;
-  for(const id of['dayRow','addRow','daySum','dayList','opensBox'])$(id).hidden=pv;
-  $('stockBox').hidden=pv||day!==today;
+  for(const id of['dayRow','addRow','daySum','dayList','opensRow'])$(id).hidden=pv;
+  $('stockRow').hidden=pv||day!==today;
   if(pv)renderPeriod(today);
   else{
     $('dateLabel').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日（'+WD[d.getDay()]+'）';
@@ -1715,21 +1735,36 @@ function combos(){
   }
   return [...m.values()];
 }
+/* 常用：填進目前正在填的那一格（主欄位或某一項食物） */
+let favTgt=null;
+const favRow=()=>favTgt&&favTgt.isConnected?favTgt:(favTgt=null);
+const favKind=()=>{const r=favRow();return r?rowKind(r.querySelector('.fp')):form.kind};
+const favVals=()=>{const r=favRow();return r?{b:r.querySelector('.fb').value.trim(),p:r.querySelector('.fp').value.trim()}:{b:$('brand').value.trim(),p:$('product').value.trim()}};
+function setFavTgt(r){r=r||null;if(r===favRow())return;favTgt=r;for(const x of $('foodRows').querySelectorAll('.frow'))x.classList.toggle('favTgt',x===r);paintFavs()}
 function paintFavs(){
   const list=favs[form.meal]||[];
-  const b=$('brand').value.trim(), p=$('product').value.trim();
+  const fk=favKind(),{b,p}=favVals();
   const has=list.some(c=>c.brand===b&&c.product===p);
-  $('favs').innerHTML=list.map((c,i)=>!kOK(c,form.kind)?'':`<span class="fav"><button type="button" data-fav="${i}">${esc([c.brand,c.product].filter(Boolean).join(' '))}</button><button type="button" class="x" data-unfav="${i}" aria-label="從常用移除">×</button></span>`).join('')
+  $('favs').innerHTML=(favRow()&&list.some(c=>kOK(c,fk))?`<span class="tip favTip">點了會填進下面框起來的那一項</span>`:'')+list.map((c,i)=>!kOK(c,fk)?'':`<span class="fav"><button type="button" data-fav="${i}">${esc([c.brand,c.product].filter(Boolean).join(' '))}</button><button type="button" class="x" data-unfav="${i}" aria-label="從常用移除">×</button></span>`).join('')
     +((b||p)&&!has?`<button type="button" class="addFav" data-addfav="1">＋ 加入常用</button>`:'')
-    +(!list.some(c=>kOK(c,form.kind))&&!(b||p)?`<span class="tip" style="margin:0">填好品牌、品名後可加入常用</span>`:'');
+    +(!list.some(c=>kOK(c,fk))&&!(b||p)?`<span class="tip" style="margin:0">填好品牌、品名後可加入常用</span>`:'');
 }
 $('favs').onclick=e=>{
   const t=e.target.closest('button');if(!t)return;
   const list=favs[form.meal]||(favs[form.meal]=[]);
-  if(t.dataset.addfav){const c={brand:$('brand').value.trim(),product:$('product').value.trim()};if(form.kind)c.kind=form.kind;list.push(c);putFavs();paintFavs();return}
+  if(t.dataset.addfav){const v=favVals(),fk=favKind(),c={brand:v.b,product:v.p};if(fk)c.kind=fk;list.push(c);putFavs();paintFavs();return}
   if(t.dataset.unfav!=null){list.splice(+t.dataset.unfav,1);putFavs();paintFavs();return}
+  if(t.dataset.fav!=null&&favRow()){const c=list[+t.dataset.fav],r=favRow();if(!c)return;
+    r.querySelector('.fb').value=c.brand||'';r.querySelector('.fp').value=c.product||'';
+    if(c.kind&&[...r.querySelectorAll('.fk button')].some(x=>x.dataset.v===c.kind)){for(const x of r.querySelectorAll('.fk button'))x.setAttribute('aria-pressed',x.dataset.v===c.kind);rowFl(r)}
+    paintFavs();r.querySelector('.fa').focus();return}
   if(t.dataset.fav!=null){const c=list[+t.dataset.fav];if(!c)return;$('brand').value=c.brand;$('product').value=c.product;if(c.kind&&(KINDS[form.meal]||[]).includes(c.kind)){form.kind=c.kind;setSeg('kindSeg',c.kind);syncFlavor()}fillProducts();paintFavs();$('amt').focus()}
 };
+for(const ev of['focusin','pointerdown'])$('entryOv').addEventListener(ev,e=>{const t=e.target;if(!t.closest)return;
+  const r=t.closest('.frow');if(r){if(!t.closest('.fdel'))setFavTgt(r);return}
+  if(t.closest('#kindSeg')||['brand','product','flavor','amt'].includes(t.id))setFavTgt(null)});
+$('foodRows').addEventListener('input',e=>{const r=e.target.closest('.frow');if(r&&r===favRow())paintFavs()});
+$('foodRows').addEventListener('click',e=>{if(e.target.closest('.fdel'))setTimeout(()=>{favRow();paintFavs()});else if(e.target.closest('.fk button'))setTimeout(paintFavs)});
 for(const id of['brand','product'])$(id).addEventListener('change',()=>paintFavs());
 for(const id of['brand','product'])$(id).addEventListener('input',()=>paintFavs());
 let recentList=[];
@@ -2138,7 +2173,10 @@ function paintKind(pre,meal,kind){
 function kindClick(pre,meal,cur,v){return meal==='零食'&&cur===v?'':v}
 let oKind='飼料',sKind='飼料';
 const defKind=m=>m==='正餐'?'飼料':'';
-function openOpen(o){
+let oFromStock=null;
+function openOpen(o,fromStock){
+  oFromStock=fromStock||null;$('openTitle').textContent=fromStock?'從庫存開封':'開封紀錄';
+  if(fromStock){openOpen(o);oEditing=null;oFromStock=fromStock;$('openTitle').textContent='從庫存開封';$('oDate').value=dkey(new Date());return}
   oEditing=o||null;oMeal=o?o.meal:'正餐';oKind=o?(o.kind||''):defKind(oMeal);paintKind('o',oMeal,oKind);
   $('oBrand').value=o?o.brand:'';$('oProduct').value=o?o.product:'';$('oLeft').value=o&&o.left!=null?Math.round(openLeft(o)):'';$('oCnt').value=o&&o.cnt!=null?openCnt(o):'';oFldVis();$('oFlavor').value=o&&o.flavor||'';$('oDate').value=o?o.date:day;$('oExp').value=o&&o.exp||'';
   oStore=o&&(o.store==='冷藏'||o.store==='冷凍')?o.store:'常溫';setSeg('oStoreSeg',oStore);
@@ -2146,8 +2184,6 @@ function openOpen(o){
   $('openOv').classList.add('on');setTimeout(()=>$('oBrand').focus(),50);
 }
 $('addOpen').onclick=e=>{e.preventDefault();e.stopPropagation();openOpen()};
-try{if(localStorage.getItem('parktick-opens')==='closed')$('opensBox').open=false}catch(e){}
-$('opensBox').addEventListener('toggle',()=>{try{localStorage.setItem('parktick-opens',$('opensBox').open?'open':'closed')}catch(e){}});
 $('oKindSeg').onclick=e=>{const v=e.target.dataset.v;if(v){oKind=kindClick('o',oMeal,oKind,v);paintKind('o',oMeal,oKind);oFldVis();oLists()}};
 $('oMealSeg').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==oMeal){oMeal=v;oKind=defKind(v);paintKind('o',v,oKind);setSeg('oMealSeg',v);oFldVis();oLists()}};
 $('oStoreSeg').onclick=e=>{const v=e.target.dataset.v;if(v){oStore=v;setSeg('oStoreSeg',v)}};
@@ -2157,7 +2193,7 @@ $('oProduct').addEventListener('input',()=>{
   const h=combos().filter(c=>c.meal===oMeal&&c.product===v&&c.brand);
   if(h.length&&!h.some(c=>c.brand===$('oBrand').value.trim()))$('oBrand').value=h[0].brand;
 });
-$('cancelOpen').onclick=()=>close('openOv');
+$('cancelOpen').onclick=()=>{oFromStock=null;close('openOv')};
 $('openForm').addEventListener('submit',ev=>{
   ev.preventDefault();
   const o={...(oEditing&&oEditing.doneAt?{doneAt:oEditing.doneAt}:{}),id:oEditing?oEditing.id:uid(),meal:oMeal,kind:KINDS[oMeal]?oKind:'',store:oStore,brand:$('oBrand').value.trim(),product:$('oProduct').value.trim(),flavor:hasFl(oMeal,oKind)?$('oFlavor').value.trim():'',date:$('oDate').value,...($('oExp').value?{exp:$('oExp').value}:{})};
@@ -2165,6 +2201,12 @@ $('openForm').addEventListener('submit',ev=>{
   {const lv=$('oLeft').value.trim();if(oMeal==='正餐'&&oKind==='飼料'&&lv!==''&&!isNaN(+lv)){const prev=oEditing&&oEditing.left!=null?Math.round(openLeft(oEditing)):null;if(prev!==null&&Math.round(+lv)===prev){o.left=oEditing.left;o.leftAt=oEditing.leftAt}else{o.left=+lv;o.leftAt=Date.now()}}}
   {const cv=$('oCnt').value.trim();const kib=oMeal==='正餐'&&oKind==='飼料';if(!kib&&cv!==''&&!isNaN(+cv)){const prev=oEditing&&oEditing.cnt!=null?openCnt(oEditing):null;if(prev!==null&&Math.round(+cv)===prev){o.cnt=oEditing.cnt;o.cntAt=oEditing.cntAt;if(oEditing.keepOpen)o.keepOpen=true}else{o.cnt=Math.max(0,Math.round(+cv));o.cntAt=Date.now()}}}
   const i=opens.findIndex(x=>x.id===o.id);if(i>=0)opens[i]=o;else opens.push(o);
+  const sx=oFromStock&&stock.find(y=>y.id===oFromStock);oFromStock=null;
+  if(sx){const snap=stock.map(y=>({...y})),left=(+sx.qty||0)-1;
+    stock=left>0?stock.map(y=>y.id===sx.id?{...y,qty:left}:y):stock.filter(y=>y.id!==sx.id);
+    close('openOv');putStock();putOpens();oEditing=null;
+    lastUndo=()=>{stock=snap;opens=opens.filter(x=>x.id!==o.id);putStock();putOpens()};
+    flash('已開封一'+(sx.unit||'包')+(left>0?'，庫存剩 '+left:'，庫存已用完'),true);return}
   close('openOv');putOpens();flash(oEditing?'已更新':'已新增開封紀錄');oEditing=null;
 });
 $('openList').onclick=e=>{
@@ -2229,8 +2271,16 @@ function openStock(x){
   $('stOv').classList.add('on');setTimeout(()=>$('sBrand').focus(),50);
 }
 $('addStock').onclick=e=>{e.preventDefault();e.stopPropagation();openStock()};
-try{if(localStorage.getItem('parktick-stock')==='closed')$('stockBox').open=false}catch(e){}
-$('stockBox').addEventListener('toggle',()=>{try{localStorage.setItem('parktick-stock',$('stockBox').open?'open':'closed')}catch(e){}});
+/* 開封中、庫存：彈跳視窗 */
+for(const [r,o] of [['opensRow','opensOv'],['stockRow','stockOv']]){
+  $(r).onclick=()=>{$(o).classList.add('on');$(o).querySelector('.boxSheet').scrollTop=0};
+  $(o).addEventListener('click',e=>{if(e.target.id===o)close(o)});
+  $(o).querySelector('summary').addEventListener('click',e=>{if(!e.target.closest('button,input,select,label,a'))e.preventDefault()});
+  $(o).querySelector('details').addEventListener('toggle',e=>{if(!e.target.open)e.target.open=true});
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-boxclose]');if(b){e.preventDefault();close(b.dataset.boxclose)}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const top=[...document.querySelectorAll('.ov.on')].pop();if(top&&top.classList.contains('boxOv')){close(top.id)}},true);
+{const _r=render;render=function(...a){const v=_r.apply(this,a);try{$('opensRowC').textContent=$('openCnt').textContent;$('stockRowC').textContent=$('stockCnt').textContent}catch(e){}return v}}
 $('sKindSeg').onclick=e=>{const v=e.target.dataset.v;if(v){sKind=kindClick('s',sMeal,sKind,v);paintKind('s',sMeal,sKind);syncOnce();sLists()}};
 $('sMealSeg').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==sMeal){sMeal=v;sKind=defKind(v);paintKind('s',v,sKind);syncOnce();setSeg('sMealSeg',v);sLists()}};
 $('sUnitSeg').onclick=e=>{const v=e.target.dataset.v;if(v){sUnit=v;setSeg('sUnitSeg',v)}};
@@ -2268,13 +2318,7 @@ $('stockList').onclick=e=>{
   }
   if(t.dataset.sopen){
     const x=stock.find(y=>y.id===t.dataset.sopen);if(!x)return;
-    const snap=stock.map(y=>({...y})),openId=uid();
-    const left=(+x.qty||0)-1;
-    stock=left>0?stock.map(y=>y.id===x.id?{...y,qty:left}:y):stock.filter(y=>y.id!==x.id);
-    opens=opens.concat([{id:openId,meal:x.meal,kind:x.kind||'',store:x.store==='冷凍'?'冷凍':'常溫',brand:x.brand,product:x.product,flavor:x.flavor||'',date:dkey(new Date()),...(x.exp?{exp:x.exp}:{})}]);
-    putStock();putOpens();
-    lastUndo=()=>{stock=snap;opens=opens.filter(o=>o.id!==openId);putStock();putOpens()};
-    flash('已開封一'+(x.unit||'包')+(left>0?'，庫存剩 '+left:'，庫存已用完'),true);
+    openOpen({meal:x.meal,kind:x.kind||'',store:x.store||'常溫',brand:x.brand||'',product:x.product||'',flavor:x.flavor||'',date:dkey(new Date()),...(x.exp?{exp:x.exp}:{})},x.id);
   }
 };
 
